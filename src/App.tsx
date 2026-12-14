@@ -12,7 +12,7 @@ function Shell() {
       <header className="topbar">
         <div className="wrap bar">
           <div className="brand">
-            <h1>Sarah&apos;s ATI TEAS 7 Practice Exam</h1>
+            <h1>ATI TEAS 7 Practice Exam</h1>
             <p className="disclaimer">An unofficial practice test. Not affiliated with ATI.</p>
           </div>
           <label className="look">

@@ -263,7 +263,7 @@ export function Exam() {
   const models = (
     <section className="block">
       <h2>Choose a look</h2>
-      <p className="muted">Four ways to read the same exam. Pick whichever stays comfortable for a few hours. Sarah&apos;s choice is saved on this device.</p>
+      <p className="muted">Four ways to read the same exam. Pick whichever stays comfortable for a few hours. Your choice is saved on this device.</p>
       <div className="models" role="radiogroup" aria-label="Appearance">
         {THEMES.map((t) => (
           <button key={t.id} type="button" role="radio" aria-checked={theme === t.id} className="model" onClick={() => setTheme(t.id)}>
@@ -297,7 +297,7 @@ export function Exam() {
         <section className="card">
           <h2>Before you begin</h2>
           <p>
-            Sarah, this is a full-length rehearsal in TEAS 7 order: Reading, Mathematics, Science, then English and Language Usage. 170 questions. A 10-minute break comes after Math.
+            This is a full-length rehearsal in TEAS 7 order: Reading, Mathematics, Science, then English and Language Usage. 170 questions. A 10-minute break comes after Math.
           </p>
           <div className="coach">
             <p className="coach-title">Three habits that protect a score</p>
@@ -347,7 +347,7 @@ export function Exam() {
         <p>{sec.qs.length + " questions · " + (timed ? sec.min + " minutes" : "untimed practice") + ". " + sec.note}</p>
         <p>{"Covers: " + sec.subs.map(([, v]) => v).join(", ") + "."}</p>
         <div className="coach">
-          <p className="coach-title">{timed ? `Sarah, plan on about ${budget(sec)} per question.` : "Sarah, check each answer and read the explanation before you move on."}</p>
+          <p className="coach-title">{timed ? `Plan on about ${budget(sec)} per question.` : "Check each answer and read the explanation before you move on."}</p>
           <ul className="tips">
             {TIPS[st.sec].map((tip) => (
               <li key={tip}>{tip}</li>
@@ -402,7 +402,7 @@ export function Exam() {
         </p>
         {un > 0 ? (
           <p className="coach-inline">
-            Sarah, {un} {un === 1 ? "question is" : "questions are"} still blank. Fill {un === 1 ? "it" : "them"} in before you submit. An empty answer earns nothing.
+            {un} {un === 1 ? "question is" : "questions are"} still blank. Fill {un === 1 ? "it" : "them"} in before you submit. An empty answer earns nothing.
           </p>
         ) : null}
         <p className="muted">Tap a number to return to that question. Shaded squares are answered; F marks a flag.</p>
@@ -522,14 +522,14 @@ export function Exam() {
     const weak = ranked.filter((r) => r.c < r.n).slice(0, 2);
     const strong = subRows.slice().sort((a, b) => b.c / b.n - a.c / a.n || b.n - a.n)[0];
     let coach: string;
-    if (tc === TOTAL) coach = "Sarah, that is a clean sweep. The best next rehearsal is a timed retake on another day.";
-    else if (answeredN === 0) coach = "Sarah, this run is still blank. Work one section in practice mode, read every explanation, then take the timed exam.";
-    else if (answeredN < 15) coach = "Sarah, only a few items have answers, so these percents are too thin to steer a study plan. Finish at least one section, then trust the two lowest categories.";
-    else if (weak.length === 0) coach = "Sarah, that is a clean sweep. The best next rehearsal is a timed retake on another day.";
+    if (tc === TOTAL) coach = "That is a clean sweep. The best next rehearsal is a timed retake on another day.";
+    else if (answeredN === 0) coach = "This run is still blank. Work one section in practice mode, read every explanation, then take the timed exam.";
+    else if (answeredN < 15) coach = "Only a few items have answers, so these percents are too thin to steer a study plan. Finish at least one section, then trust the two lowest categories.";
+    else if (weak.length === 0) coach = "That is a clean sweep. The best next rehearsal is a timed retake on another day.";
     else {
       const bits = weak.map((r) => `${r.sub} (${pct(r.c, r.n)})`);
       const list = bits.length === 1 ? bits[0] : `${bits[0]} and ${bits[1]}`;
-      coach = `Sarah, the strongest area on this run was ${strong.sub} (${pct(strong.c, strong.n)}). Review ${list} next. The buttons below open those missed questions.`;
+      coach = `Your strongest area on this run was ${strong.sub} (${pct(strong.c, strong.n)}). Review ${list} next. The buttons below open those missed questions.`;
     }
     const list = SECS.flatMap((s, si) => s.qs.map((q, i) => ({ q, i, si }))).filter(
       (x) =>
