@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Calculator } from "./components/Calculator";
 import { DataTable, HBars, Metrics, VBars } from "./components/Bits";
 import { DISP, P, SECS, SUBN, TOTAL, type Kind, type Q, type Sec } from "./exam/content";
@@ -81,6 +81,7 @@ export function Exam() {
   const [fsec, setFsec] = useState("all");
   const [fsub, setFsub] = useState("all");
   const timed = !st.practice;
+  const stageRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     try {
@@ -113,7 +114,7 @@ export function Exam() {
   }, [now]);
 
   useEffect(() => {
-    if (st.phase !== "start") window.scrollTo(0, 0);
+    stageRef.current?.scrollTo(0, 0);
   }, [st.idx, st.phase, st.sec]);
 
   const sec = SECS[st.sec];
@@ -260,8 +261,8 @@ export function Exam() {
   let body: ReactNode = null;
   if (st.phase === "start") {
     body = (
-      <div data-testid="start-screen">
-        <section className="card">
+      <section className="card start-card" data-testid="start-screen">
+        <div>
           <h2>Before you begin</h2>
           <p>
             This is a full-length rehearsal in TEAS 7 order: Reading, Mathematics, Science, then English and Language Usage. 170 questions. A 10-minute break comes after Math.
@@ -277,6 +278,8 @@ export function Exam() {
           <p>
             This test follows the ATI TEAS 7 layout: four sections taken in order, each with its own timer. You can move back and forth and flag questions within a section, but once you submit a section (or its time runs out) you cannot return to it. A 10-minute optional break comes after Math.
           </p>
+        </div>
+        <div>
           <DataTable
             columns={["Section", "Questions", "Time", "Pace"]}
             rows={[
@@ -301,11 +304,9 @@ export function Exam() {
               {st.practice ? "Begin practice mode" : "Begin timed exam"}
             </button>
           </div>
-          <aside className="callout">
-            <strong>Unofficial practice test.</strong> All questions are original and are not ATI material. Scores and the preparedness level are estimates for study purposes only.
-          </aside>
-        </section>
-      </div>
+          <p className="disclaimer">Unofficial practice test. Not affiliated with ATI. Questions are original, and scores are estimates for study only.</p>
+        </div>
+      </section>
     );
   } else if (st.phase === "intro") {
     body = (
@@ -661,7 +662,7 @@ export function Exam() {
   const q = st.phase === "q" ? sec.qs[st.idx] : null;
   return (
     <>
-      <main id="content" className={q ? "wrap page has-dock" : "wrap page"}>
+      <main id="content" ref={stageRef} className="stage">
         {body}
       </main>
       {q ? (
