@@ -19,8 +19,6 @@ import {
   type Ans,
   type St,
 } from "./exam/logic";
-import { THEMES, useTheme } from "./theme";
-
 const HINT: Record<Kind, string> = {
   mc: "Select one answer.",
   ms: "Select all that apply.",
@@ -75,7 +73,6 @@ function optClass(sel: boolean, mark: string): string {
 }
 
 export function Exam() {
-  const { theme, setTheme } = useTheme();
   const [st, setSt] = useState<St>(() => load());
   const [now, setNow] = useState(() => Date.now());
   const [showNav, setShowNav] = useState(false);
@@ -260,40 +257,10 @@ export function Exam() {
     );
   };
 
-  const models = (
-    <section className="block">
-      <h2>Choose a look</h2>
-      <p className="muted">Four ways to read the same exam. Pick whichever stays comfortable for a few hours. Your choice is saved on this device.</p>
-      <div className="models" role="radiogroup" aria-label="Appearance">
-        {THEMES.map((t) => (
-          <button key={t.id} type="button" role="radio" aria-checked={theme === t.id} className="model" onClick={() => setTheme(t.id)}>
-            <span className="model-preview" style={{ background: t.paper, color: t.ink }}>
-              <span className="model-kicker" style={{ color: t.accent }}>
-                {t.name}
-                {theme === t.id ? " · in use" : ""}
-              </span>
-              <span className="model-sample" style={{ fontFamily: t.id === "library" ? "Georgia, Palatino, serif" : "inherit" }}>
-                Which statement is the main idea?
-              </span>
-              <span className="model-choice">
-                <span className="model-letter" style={{ background: t.accent, color: t.onAccent }}>
-                  A
-                </span>
-                <span>A short answer choice, the way it will look.</span>
-              </span>
-            </span>
-            <span className="model-note">{t.bestFor}</span>
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-
   let body: ReactNode = null;
   if (st.phase === "start") {
     body = (
       <div data-testid="start-screen">
-        {models}
         <section className="card">
           <h2>Before you begin</h2>
           <p>

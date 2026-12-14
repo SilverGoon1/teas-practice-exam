@@ -1,9 +1,6 @@
 import { Exam } from "./Exam";
-import { THEMES, ThemeProvider, useTheme } from "./theme";
 
-function Shell() {
-  const { theme, setTheme } = useTheme();
-
+export function App() {
   return (
     <div className="app">
       <a className="skip" href="#content">
@@ -15,27 +12,9 @@ function Shell() {
             <h1>ATI TEAS 7 Practice Exam</h1>
             <p className="disclaimer">An unofficial practice test. Not affiliated with ATI.</p>
           </div>
-          <label className="look">
-            <span>Look</span>
-            <select value={theme} onChange={(e) => setTheme(e.target.value as typeof theme)}>
-              {THEMES.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </label>
         </div>
       </header>
       <Exam />
     </div>
-  );
-}
-
-export function App() {
-  return (
-    <ThemeProvider>
-      <Shell />
-    </ThemeProvider>
   );
 }

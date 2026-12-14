@@ -13,11 +13,4 @@ npm run dev
 
 `npm run build` writes the static site to `dist/`. Vercel detects Vite and publishes that folder. There is no backend and no analytics.
 
-## Looks
-
-The start screen offers four appearances. The choice is saved on the device:
-
-- **Harbor** — navy and teal, the calm test-day look
-- **Library** — warm paper and serif passages
-- **Grove** — sage and cream
-- **Lamp** — dark background for late study
+The page uses warm paper, ink-brown text, and serif passages.
