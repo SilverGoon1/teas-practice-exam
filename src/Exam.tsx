@@ -267,17 +267,24 @@ export function Exam() {
           <p>
             This is a full-length rehearsal in TEAS 7 order: Reading, Mathematics, Science, then English and Language Usage. 170 questions. A 10-minute break comes after Math.
           </p>
-          <div className="coach">
-            <p className="coach-title">Three habits that protect a score</p>
-            <ul className="tips">
-              <li>Put an answer on every item. A blank and a wrong answer both earn zero, so a best guess still helps.</li>
-              <li>Flag anything that stalls you and keep moving. You can go back while that section is still open.</li>
-              <li>Use practice mode when you want the explanation immediately. Use the timed exam when you want the real clocks.</li>
-            </ul>
+          <input id="exam-rules" className="fold-check" type="checkbox" />
+          <label htmlFor="exam-rules" className="fold-label">Exam rules and study habits</label>
+          <div className="fold">
+            <div className="coach">
+              <p className="coach-title">Three habits that protect a score</p>
+              <ul className="tips">
+                <li>Put an answer on every item. A blank and a wrong answer both earn zero, so a best guess still helps.</li>
+                <li>Flag anything that stalls you and keep moving. You can go back while that section is still open.</li>
+                <li>Use practice mode when you want the explanation immediately. Use the timed exam when you want the real clocks.</li>
+              </ul>
+            </div>
+            <p>
+              This test follows the ATI TEAS 7 layout: four sections taken in order, each with its own timer. You can move back and forth and flag questions within a section, but once you submit a section (or its time runs out) you cannot return to it. A 10-minute optional break comes after Math.
+            </p>
+            <p>
+              Question types include standard multiple choice, select-all-that-apply, fill-in-the-blank numbers, ordering, and hot-spot (tap the correct area of an image). Math has an on-screen calculator. Progress saves in this browser, so a refresh will not lose your place.
+            </p>
           </div>
-          <p>
-            This test follows the ATI TEAS 7 layout: four sections taken in order, each with its own timer. You can move back and forth and flag questions within a section, but once you submit a section (or its time runs out) you cannot return to it. A 10-minute optional break comes after Math.
-          </p>
         </div>
         <div>
           <DataTable
@@ -287,9 +294,6 @@ export function Exam() {
               ["Total", String(TOTAL), "209 min", "plus a 10 min break"],
             ]}
           />
-          <p>
-            Question types include standard multiple choice, select-all-that-apply, fill-in-the-blank numbers, ordering, and hot-spot (tap the correct area of an image). Math has an on-screen calculator. Progress saves in this browser, so a refresh will not lose your place.
-          </p>
           <label className="toggle">
             <input
               type="checkbox"
@@ -431,6 +435,7 @@ export function Exam() {
             {st.flag[q.id] ? "Unflag" : "Flag for review"}
           </button>
         </div>
+        <div className="q-body">
         {showNav ? navGrid(sec, go, st.idx) : null}
         {showCalc && st.sec === 1 ? (
           <>
@@ -463,6 +468,7 @@ export function Exam() {
             <p className="muted">Before you move on, say why the other choices fail. That is the part that sticks.</p>
           </div>
         ) : null}
+        </div>
       </article>
     );
   } else {

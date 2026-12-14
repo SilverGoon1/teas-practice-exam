@@ -109,9 +109,16 @@ h3 { font-size: 1.05rem; margin: 0 0 8px; }
 
 .start-card .table-wrap { margin: 0 0 8px; }
 
-  .start-card th, .start-card td { padding: 5px 8px; white-space: nowrap; }
-
 .start-card .toggle { margin: 8px 0; }
+
+.fold-check {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.fold-label { display: none; }
 
 @media (min-width: 960px) {
   .start-card {
@@ -120,6 +127,60 @@ h3 { font-size: 1.05rem; margin: 0 0 8px; }
     gap: 4px 28px;
     align-items: start;
   }
+  .start-card th, .start-card td { white-space: nowrap; }
+}
+
+@media (max-width: 720px) {
+  .stage { padding: 6px 8px; }
+  h2 { font-size: 1.12rem; margin-bottom: 6px; }
+  .card { padding: 10px 12px; margin-bottom: 8px; }
+  .coach { padding: 8px 10px; margin: 8px 0; }
+  .clock { font-size: 1.8rem; margin: 2px 0; }
+  .start-card h2 { font-size: 1.05rem; margin-bottom: 4px; }
+  .start-card p, .start-card .tips, .start-card .coach { font-size: 0.88rem; line-height: 1.3; }
+  .start-card .coach { padding: 8px 10px; margin: 6px 0; }
+  .start-card .tips li { margin-bottom: 3px; }
+  .fold-label {
+    display: inline-block;
+    cursor: pointer;
+    font-weight: 650;
+    color: var(--accent);
+    margin: 2px 0 8px;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .fold-check:not(:checked) ~ .fold { display: none; }
+  .fold-check:focus-visible + .fold-label { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .start-card table { font-size: 0.78rem; }
+  .start-card th, .start-card td { padding: 4px 6px; }
+  table { font-size: 0.78rem; table-layout: fixed; }
+  th, td { padding: 4px 5px; overflow-wrap: anywhere; }
+  .choices, .ritem, .hbar, .htop { overflow-wrap: anywhere; }
+  .stage:has([data-testid="question"]) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  [data-testid="question"] {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .q-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding-bottom: 4px;
+  }
+  .passage {
+    max-height: 22vh;
+    overflow: auto;
+    margin: 6px 0;
+    padding: 10px 12px;
+  }
+  .qbtn { width: 40px; height: 40px; }
+  .actions.tight .btn { min-height: 40px; padding: 6px 12px; }
 }
 
 .muted { color: var(--muted); }
@@ -234,7 +295,7 @@ h3 { font-size: 1.05rem; margin: 0 0 8px; }
   line-height: 1.5;
 }
 
-.table-wrap { overflow-x: auto; margin: 12px 0; }
+.table-wrap { overflow-x: auto; margin: 12px 0; max-width: 100%; }
 
 table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
 
