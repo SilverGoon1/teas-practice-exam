@@ -1,4 +1,4 @@
-# Sarah's ATI TEAS 7 Practice Exam
+# ATI TEAS 7 Practice Exam
 
 An unofficial, original 170-question practice test in the TEAS 7 format. It is not affiliated with ATI, and it does not use ATI's questions.
 
