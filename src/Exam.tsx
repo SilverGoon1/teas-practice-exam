@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Calculator } from "./components/Calculator";
 import { DataTable, HBars, Metrics, VBars } from "./components/Bits";
 import { DISP, P, SECS, SUBN, TOTAL, type Kind, type Q, type Sec } from "./exam/content";
@@ -19,8 +19,6 @@ import {
   type Ans,
   type St,
 } from "./exam/logic";
-import { THEMES, useTheme } from "./theme";
-
 const HINT: Record<Kind, string> = {
   mc: "Select one answer.",
   ms: "Select all that apply.",
@@ -75,7 +73,6 @@ function optClass(sel: boolean, mark: string): string {
 }
 
 export function Exam() {
-  const { theme, setTheme } = useTheme();
   const [st, setSt] = useState<St>(() => load());
   const [now, setNow] = useState(() => Date.now());
   const [showNav, setShowNav] = useState(false);
@@ -84,6 +81,7 @@ export function Exam() {
   const [fsec, setFsec] = useState("all");
   const [fsub, setFsub] = useState("all");
   const timed = !st.practice;
+  const stageRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     try {
@@ -116,7 +114,7 @@ export function Exam() {
   }, [now]);
 
   useEffect(() => {
-    if (st.phase !== "start") window.scrollTo(0, 0);
+    stageRef.current?.scrollTo(0, 0);
   }, [st.idx, st.phase, st.sec]);
 
   const sec = SECS[st.sec];
@@ -260,56 +258,35 @@ export function Exam() {
     );
   };
 
-  const models = (
-    <section className="block">
-      <h2>Choose a look</h2>
-      <p className="muted">Four ways to read the same exam. Pick whichever stays comfortable for a few hours. Your choice is saved on this device.</p>
-      <div className="models" role="radiogroup" aria-label="Appearance">
-        {THEMES.map((t) => (
-          <button key={t.id} type="button" role="radio" aria-checked={theme === t.id} className="model" onClick={() => setTheme(t.id)}>
-            <span className="model-preview" style={{ background: t.paper, color: t.ink }}>
-              <span className="model-kicker" style={{ color: t.accent }}>
-                {t.name}
-                {theme === t.id ? " · in use" : ""}
-              </span>
-              <span className="model-sample" style={{ fontFamily: t.id === "library" ? "Georgia, Palatino, serif" : "inherit" }}>
-                Which statement is the main idea?
-              </span>
-              <span className="model-choice">
-                <span className="model-letter" style={{ background: t.accent, color: t.onAccent }}>
-                  A
-                </span>
-                <span>A short answer choice, the way it will look.</span>
-              </span>
-            </span>
-            <span className="model-note">{t.bestFor}</span>
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-
   let body: ReactNode = null;
   if (st.phase === "start") {
     body = (
-      <div data-testid="start-screen">
-        {models}
-        <section className="card">
+      <section className="card start-card" data-testid="start-screen">
+        <div>
           <h2>Before you begin</h2>
           <p>
             This is a full-length rehearsal in TEAS 7 order: Reading, Mathematics, Science, then English and Language Usage. 170 questions. A 10-minute break comes after Math.
           </p>
-          <div className="coach">
-            <p className="coach-title">Three habits that protect a score</p>
-            <ul className="tips">
-              <li>Put an answer on every item. A blank and a wrong answer both earn zero, so a best guess still helps.</li>
-              <li>Flag anything that stalls you and keep moving. You can go back while that section is still open.</li>
-              <li>Use practice mode when you want the explanation immediately. Use the timed exam when you want the real clocks.</li>
-            </ul>
+          <input id="exam-rules" className="fold-check" type="checkbox" />
+          <label htmlFor="exam-rules" className="fold-label">Exam rules and study habits</label>
+          <div className="fold">
+            <div className="coach">
+              <p className="coach-title">Three habits that protect a score</p>
+              <ul className="tips">
+                <li>Put an answer on every item. A blank and a wrong answer both earn zero, so a best guess still helps.</li>
+                <li>Flag anything that stalls you and keep moving. You can go back while that section is still open.</li>
+                <li>Use practice mode when you want the explanation immediately. Use the timed exam when you want the real clocks.</li>
+              </ul>
+            </div>
+            <p>
+              This test follows the ATI TEAS 7 layout: four sections taken in order, each with its own timer. You can move back and forth and flag questions within a section, but once you submit a section (or its time runs out) you cannot return to it. A 10-minute optional break comes after Math.
+            </p>
+            <p>
+              Question types include standard multiple choice, select-all-that-apply, fill-in-the-blank numbers, ordering, and hot-spot (tap the correct area of an image). Math has an on-screen calculator. Progress saves in this browser, so a refresh will not lose your place.
+            </p>
           </div>
-          <p>
-            This test follows the ATI TEAS 7 layout: four sections taken in order, each with its own timer. You can move back and forth and flag questions within a section, but once you submit a section (or its time runs out) you cannot return to it. A 10-minute optional break comes after Math.
-          </p>
+        </div>
+        <div>
           <DataTable
             columns={["Section", "Questions", "Time", "Pace"]}
             rows={[
@@ -317,9 +294,6 @@ export function Exam() {
               ["Total", String(TOTAL), "209 min", "plus a 10 min break"],
             ]}
           />
-          <p>
-            Question types include standard multiple choice, select-all-that-apply, fill-in-the-blank numbers, ordering, and hot-spot (tap the correct area of an image). Math has an on-screen calculator. Progress saves in this browser, so a refresh will not lose your place.
-          </p>
           <label className="toggle">
             <input
               type="checkbox"
@@ -334,11 +308,9 @@ export function Exam() {
               {st.practice ? "Begin practice mode" : "Begin timed exam"}
             </button>
           </div>
-          <aside className="callout">
-            <strong>Unofficial practice test.</strong> All questions are original and are not ATI material. Scores and the preparedness level are estimates for study purposes only.
-          </aside>
-        </section>
-      </div>
+          <p className="disclaimer">Unofficial practice test. Not affiliated with ATI. Questions are original, and scores are estimates for study only.</p>
+        </div>
+      </section>
     );
   } else if (st.phase === "intro") {
     body = (
@@ -463,6 +435,7 @@ export function Exam() {
             {st.flag[q.id] ? "Unflag" : "Flag for review"}
           </button>
         </div>
+        <div className="q-body">
         {showNav ? navGrid(sec, go, st.idx) : null}
         {showCalc && st.sec === 1 ? (
           <>
@@ -495,6 +468,7 @@ export function Exam() {
             <p className="muted">Before you move on, say why the other choices fail. That is the part that sticks.</p>
           </div>
         ) : null}
+        </div>
       </article>
     );
   } else {
@@ -694,7 +668,7 @@ export function Exam() {
   const q = st.phase === "q" ? sec.qs[st.idx] : null;
   return (
     <>
-      <main id="content" className={q ? "wrap page has-dock" : "wrap page"}>
+      <main id="content" ref={stageRef} className="stage">
         {body}
       </main>
       {q ? (

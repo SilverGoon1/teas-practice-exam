@@ -9,15 +9,6 @@
     />
     <title>ATI TEAS 7 Practice Exam</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <script>
-      try {
-        var t = localStorage.getItem("teas7-theme");
-        if (t === "dark") t = "lamp";
-        if (t === "light") t = "harbor";
-        if (t !== "harbor" && t !== "library" && t !== "grove" && t !== "lamp") t = "harbor";
-        document.documentElement.setAttribute("data-theme", t);
-      } catch (e) {}
-    </script>
   </head>
   <body>
     <div id="root"></div>
