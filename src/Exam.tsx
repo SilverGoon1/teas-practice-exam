@@ -25,7 +25,7 @@ import {
   type Ans,
   type St,
 } from "./exam/logic";
-import { applyAnswer, completeLevel, isLevelUnlocked, loadProgress, rankFor, saveProgress, type Progress } from "./exam/progress";
+import { applyAnswer, completeLevel, isLevelUnlocked, loadProgress, rankFor, redeemVoucher, saveProgress, type Progress } from "./exam/progress";
 
 const HINT: Record<Kind, string> = {
   mc: "Select one answer.",
@@ -335,6 +335,12 @@ export function Exam() {
           if (progress.levels[lv].bouquet) setCelebrate(lv);
         }}
         onResume={() => setSt((s) => ({ ...s, paused: false }))}
+        onRedeem={(id) => {
+          const result = redeemVoucher(progress, id);
+          if (!result.ok) return null;
+          setProgress(result.progress);
+          return result.progress.vouchers[result.progress.vouchers.length - 1] ?? null;
+        }}
       />
     );
   } else if (st.phase === "intro") {
@@ -730,7 +736,9 @@ export function Exam() {
           </div>
         </div>
       ) : null}
-      {celebrate ? <Celebrate level={celebrate} replay={st.phase !== "results"} onClose={() => setCelebrate(null)} /> : null}
+      {celebrate ? (
+        <Celebrate level={celebrate} points={progress.points} replay={st.phase !== "results"} onClose={() => setCelebrate(null)} />
+      ) : null}
     </>
   );
 }

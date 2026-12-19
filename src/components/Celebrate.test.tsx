@@ -4,14 +4,19 @@ import { Celebrate } from "./Celebrate";
 import { Home } from "./Home";
 import { ThemeProvider } from "../theme";
 import { CELEBRATIONS } from "../exam/celebrate";
-import { completeLevel, freshProgress } from "../exam/progress";
+import { completeLevel, freshProgress, redeemVoucher } from "../exam/progress";
+import type { RedeemedVoucher, VoucherId } from "../exam/progress";
 import type { LevelId } from "../exam/levels";
 
 afterEach(() => cleanup());
 
 const SPOILERS = ["Daisy", "Tulip", "Peony", "Orchid", "Grandmaster Royal", "trophy case", "Bouquet trophy"];
 
-function renderHome(progress = freshProgress(), resume: { track: "classic" | "level"; level: LevelId } | null = null) {
+function renderHome(
+  progress = freshProgress(),
+  resume: { track: "classic" | "level"; level: LevelId } | null = null,
+  onRedeem: (id: VoucherId) => RedeemedVoucher | null = () => null,
+) {
   return render(
     <ThemeProvider>
       <Home
@@ -24,6 +29,7 @@ function renderHome(progress = freshProgress(), resume: { track: "classic" | "le
         onStartClassic={() => undefined}
         onReplay={() => undefined}
         onResume={() => undefined}
+        onRedeem={onRedeem}
       />
     </ThemeProvider>,
   );
@@ -32,9 +38,12 @@ function renderHome(progress = freshProgress(), resume: { track: "classic" | "le
 describe("congratulations pop-ups", () => {
   it("shows Congratulations, Sarah! and a unique bouquet for every level", () => {
     ([1, 2, 3, 4, 5] as LevelId[]).forEach((level) => {
-      const { unmount } = render(<Celebrate level={level} onClose={() => undefined} />);
+      const gained = { 1: 25, 2: 50, 3: 75, 4: 100, 5: 125 }[level];
+      const { unmount } = render(<Celebrate level={level} points={gained} onClose={() => undefined} />);
       expect(screen.getByTestId("celebrate-modal").getAttribute("data-level")).toBe(String(level));
       expect(screen.getByRole("heading", { name: "Congratulations, Sarah!" })).toBeTruthy();
+      expect(screen.getByTestId("celebrate-points").textContent).toBe("+" + gained + " pts");
+      expect(screen.getByTestId("celebrate-balance").textContent).toBe("Balance " + gained + " pts");
       expect(screen.getByTestId("bouquet-" + level)).toBeTruthy();
       expect(screen.getByText(CELEBRATIONS[level].bouquetName)).toBeTruthy();
       expect(screen.getByText(CELEBRATIONS[level].message)).toBeTruthy();
@@ -100,5 +109,58 @@ describe("Duolingo start path", () => {
     expect(screen.getByRole("radio", { name: "Grove" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Lamp" })).toBeTruthy();
     expect(screen.getByTestId("classic-exam-btn")).toBeTruthy();
+  });
+
+  it("opens the points shop from the top-right badge and shows insufficient-point messaging", () => {
+    renderHome();
+    expect(screen.getByTestId("points-btn").textContent).toContain("0");
+    fireEvent.click(screen.getByTestId("points-btn"));
+    expect(screen.getByTestId("voucher-shop")).toBeTruthy();
+    expect(screen.getByTestId("shop-balance").textContent).toBe("0 pts");
+    expect(screen.getByTestId("need-candy").textContent).toBe("Need 75 more pts");
+    expect(screen.queryByTestId("redeem-candy")).toBeNull();
+    const text = document.body.textContent ?? "";
+    for (const spoiler of SPOILERS) expect(text.includes(spoiler)).toBe(false);
+  });
+
+  it("redeems a voucher and can reopen the Sarah voucher card", () => {
+    let progress = freshProgress();
+    ([1, 2, 3] as LevelId[]).forEach((level) => {
+      progress = completeLevel(progress, level, 80, true);
+    });
+    const { rerender } = renderHome(progress, null, (id) => {
+      const result = redeemVoucher(progress, id, new Date("2026-12-19T12:00:00Z"));
+      if (!result.ok) return null;
+      progress = result.progress;
+      rerender(
+        <ThemeProvider>
+          <Home
+            progress={progress}
+            practice={true}
+            resume={null}
+            onPractice={() => undefined}
+            onStartLevel={() => undefined}
+            onStartSection={() => undefined}
+            onStartClassic={() => undefined}
+            onReplay={() => undefined}
+            onResume={() => undefined}
+            onRedeem={(next) => {
+              const again = redeemVoucher(progress, next, new Date("2026-12-19T12:00:00Z"));
+              if (!again.ok) return null;
+              progress = again.progress;
+              return again.progress.vouchers[again.progress.vouchers.length - 1] ?? null;
+            }}
+          />
+        </ThemeProvider>,
+      );
+      return result.progress.vouchers[result.progress.vouchers.length - 1] ?? null;
+    });
+    fireEvent.click(screen.getByTestId("points-btn"));
+    fireEvent.click(screen.getByTestId("redeem-candy"));
+    expect(screen.getByTestId("voucher-card")).toBeTruthy();
+    expect(screen.getByText("Bag of Candy")).toBeTruthy();
+    expect(screen.getByText("For Sarah")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Close card" }));
+    expect(screen.getByTestId("redeemed-candy")).toBeTruthy();
   });
 });

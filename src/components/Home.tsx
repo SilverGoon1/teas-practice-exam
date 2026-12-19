@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Bouquet } from "./Bouquet";
+import { VoucherShop } from "./VoucherShop";
 import { CELEBRATIONS } from "../exam/celebrate";
 import { LEVELS, type LevelId } from "../exam/levels";
 import {
@@ -9,6 +10,8 @@ import {
   starText,
   unlockedRewardIds,
   type Progress,
+  type RedeemedVoucher,
+  type VoucherId,
 } from "../exam/progress";
 import { THEMES, useTheme } from "../theme";
 
@@ -41,6 +44,7 @@ export function Home({
   onStartClassic,
   onReplay,
   onResume,
+  onRedeem,
 }: {
   progress: Progress;
   practice: boolean;
@@ -51,6 +55,7 @@ export function Home({
   onStartClassic: () => void;
   onReplay: (level: LevelId) => void;
   onResume: () => void;
+  onRedeem: (id: VoucherId) => RedeemedVoucher | null;
 }) {
   const { theme, setTheme } = useTheme();
   const current = currentLevelId(progress);
@@ -59,6 +64,7 @@ export function Home({
   const currentDef = LEVELS[current - 1];
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [rewardsOpen, setRewardsOpen] = useState(false);
+  const [shopOpen, setShopOpen] = useState(false);
   const [picked, setPicked] = useState<LevelId | null>(null);
   const settingsId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -68,6 +74,7 @@ export function Home({
       if (e.key === "Escape") {
         setSettingsOpen(false);
         setRewardsOpen(false);
+        setShopOpen(false);
         setPicked(null);
       }
     };
@@ -129,6 +136,22 @@ export function Home({
               Rewards ({rewards.length})
             </button>
           ) : null}
+          <button
+            type="button"
+            className="points-badge"
+            data-testid="points-btn"
+            aria-label={"Point status and vouchers, " + progress.points + " points"}
+            onClick={() => {
+              setSettingsOpen(false);
+              setShopOpen(true);
+            }}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              <path d="M12 7.6v8.8M9.4 9.4c.6-.8 1.5-1.2 2.6-1.2 1.6 0 2.6.8 2.6 2 0 2.6-5.2 1.4-5.2 4 0 1.2 1.1 2 2.7 2 1.1 0 2-.4 2.6-1.2" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+            </svg>
+            <span>{progress.points}</span>
+          </button>
           <div className="settings-wrap" ref={menuRef}>
             <button
               type="button"
@@ -326,6 +349,8 @@ export function Home({
           </div>
         </div>
       ) : null}
+
+      {shopOpen ? <VoucherShop progress={progress} onRedeem={onRedeem} onClose={() => setShopOpen(false)} /> : null}
 
       {rewardsOpen ? (
         <div className="sheet-scrim" role="presentation" onClick={() => setRewardsOpen(false)}>
