@@ -1,0 +1,81 @@
+import { F, H, M, O, S, type Psg, type RawQ } from "../model";
+
+export const P1: Record<string, Psg> = {
+  l1clinic: {
+    title: "Welcome to Riverside Clinic",
+    text: "Riverside Clinic opens at 8:00 a.m. on weekdays. Patients should arrive 15 minutes early to complete paperwork. Bring a photo ID and your insurance card. If you need to cancel, call at least two hours before your appointment so another patient can use the time.|The clinic offers blood pressure checks, flu shots, and routine lab draws. Children under 12 must come with an adult. The waiting room has water, magazines, and a small play corner.",
+  },
+  l1wash: {
+    title: "How to Wash a Small Wound",
+    text: "1. Wash your hands with soap and water.|2. Put on clean gloves if they are available.|3. Rinse the wound with clean running water.|4. Gently pat the area dry with a clean cloth.|5. Apply a thin layer of antibiotic ointment if directed.|6. Cover the wound with a sterile bandage.|7. Wash your hands again after you finish.",
+  },
+  l1pulse: {
+    title: "Resting Pulse by Age Group",
+    text: "The chart shows the average resting pulse, in beats per minute, for four age groups at one community health fair.",
+    ch: [
+      ["Child", 90],
+      ["Teen", 78],
+      ["Adult", 72],
+      ["Older adult", 70],
+    ],
+  },
+};
+
+export const L1: RawQ[][] = [
+  [
+    M("K", "According to the passage, when does Riverside Clinic open on weekdays?", ["8:00 a.m.", "7:45 a.m.", "9:00 a.m.", "8:15 a.m."], "The first sentence says the clinic opens at 8:00 a.m. on weekdays. Arriving 15 minutes early is advice, not the opening time.", { p: "l1clinic" }),
+    M("K", "What should a patient bring to the appointment?", ["A photo ID and an insurance card", "A signed school excuse", "A list of every medicine ever taken", "A doctor's note from another clinic"], "The passage tells patients to bring a photo ID and an insurance card.", { p: "l1clinic" }),
+    M("K", "Who must come with an adult?", ["Children under 12", "All teenagers", "Every new patient", "Anyone getting a flu shot"], "The passage states that children under 12 must come with an adult.", { p: "l1clinic" }),
+    M("C", "The main purpose of this passage is to", ["give patients practical information about visiting the clinic", "persuade readers to become nurses", "tell a fictional story about a sick child", "compare two hospitals in the same city"], "The passage lists hours, what to bring, services, and rules. It informs rather than argues or entertains.", { p: "l1clinic" }),
+    M("K", "Which step comes right after rinsing the wound?", ["Gently pat the area dry with a clean cloth.", "Wash your hands with soap and water.", "Cover the wound with a sterile bandage.", "Apply antibiotic ointment."], "Step 3 is rinsing; step 4 is patting the area dry.", { p: "l1wash" }),
+    O("K", "Put these wound-care steps in the order the directions give them.", ["Wash your hands", "Rinse the wound with clean water", "Pat the area dry", "Cover the wound with a sterile bandage"], "The directions go: wash hands (1), rinse (3), pat dry (4), then cover (6).", { p: "l1wash" }),
+    M("I", "According to the chart, which group had the highest average resting pulse?", ["Child", "Teen", "Adult", "Older adult"], "The Child bar is tallest, at 90 beats per minute.", { p: "l1pulse" }),
+    M("I", "How many beats per minute higher was the teen average than the adult average?", ["6", "8", "12", "18"], "78 − 72 = 6.", { p: "l1pulse" }),
+    M("C", "As used in the clinic passage, “cancel” most nearly means", ["call off a planned appointment", "arrive extra early", "pay a bill", "ask for a different doctor"], "Calling to cancel means telling the clinic you will not keep the appointment.", { p: "l1clinic" }),
+    M("I", "A parent wants a flu shot for a 10-year-old. What does the passage require?", ["The child must come with an adult.", "The child must arrive one hour early.", "The child must bring a school ID only.", "The child cannot receive a flu shot at this clinic."], "Children under 12 must come with an adult, and the clinic offers flu shots.", { p: "l1clinic" }),
+    M("K", "Which of the following is a fact from the wound-care directions?", ["The directions say to rinse the wound with clean running water.", "Wound care is the most interesting part of first aid.", "Everyone should keep extra bandages in the car.", "Gloves always make wound care painless."], "Rinsing with clean running water is a stated step. The other choices are opinions or are not in the directions.", { p: "l1wash" }),
+    M("C", "How is the wound-care passage mainly organized?", ["As a sequence of steps", "As a comparison of two clinics", "As a personal diary", "As a list of unrelated opinions"], "The numbered directions walk through the procedure in order.", { p: "l1wash" }),
+  ],
+  [
+    M("NA", "What is 1/2 + 1/4?", ["3/4", "2/6", "1/6", "2/4"], "1/2 = 2/4, and 2/4 + 1/4 = 3/4."),
+    M("MD", "A nurse gives 2 fl oz of medicine. How many milliliters is this? (1 fl oz ≈ 30 mL)", ["60 mL", "15 mL", "32 mL", "90 mL"], "2 × 30 = 60 mL."),
+    F("MD", "A baby weighs 4 kg. What is the weight in pounds? (1 kg = 2.2 lb)", 8.8, "4 × 2.2 = 8.8 lb.", { u: "lb" }),
+    M("NA", "What is 20% of 50?", ["10", "20", "5", "25"], "0.20 × 50 = 10."),
+    M("MD", "How many milliliters are in 2 L?", ["2,000 mL", "200 mL", "20 mL", "20,000 mL"], "1 L = 1,000 mL, so 2 × 1,000 = 2,000 mL."),
+    M("NA", "Solve for x: x + 7 = 15", ["x = 8", "x = 22", "x = 7", "x = 15"], "Subtract 7 from both sides: x = 8."),
+    M("MD", "A rectangle is 5 ft long and 4 ft wide. What is its area?", ["20 sq ft", "18 sq ft", "9 sq ft", "10 sq ft"], "Area = length × width = 5 × 4 = 20 sq ft. (18 ft is the perimeter.)"),
+    F("NA", "Write 1/5 as a percent.", 20, "1 ÷ 5 = 0.20 = 20%.", { u: "%" }),
+    M("MD", "How many inches are in 2 feet?", ["24 in", "12 in", "36 in", "14 in"], "1 ft = 12 in, so 2 × 12 = 24 in."),
+    M("NA", "A pack of gauze costs $3. What is the cost of 4 packs?", ["$12", "$7", "$9", "$16"], "3 × 4 = $12."),
+  ],
+  [
+    M("AP", "Which organ pumps blood through the body?", ["Heart", "Lung", "Liver", "Kidney"], "The heart is a muscular pump that moves blood through the circulatory system."),
+    M("AP", "Which organs remove carbon dioxide from the blood and take in oxygen?", ["Lungs", "Kidneys", "Stomach", "Spleen"], "Gas exchange happens in the lungs, mainly in the alveoli."),
+    M("AP", "Which chamber of the heart pumps oxygen-rich blood into the aorta?", ["Left ventricle", "Right ventricle", "Left atrium", "Right atrium"], "The left ventricle pumps oxygenated blood through the aortic valve into the aorta."),
+    M("AP", "Where does most absorption of digested food occur?", ["Small intestine", "Stomach", "Esophagus", "Mouth"], "The small intestine has villi that absorb most nutrients."),
+    M("AP", "Which organ produces bile?", ["Liver", "Gallbladder", "Pancreas", "Appendix"], "The liver makes bile; the gallbladder stores it."),
+    M("AP", "Which type of blood cell helps fight infection?", ["White blood cell", "Red blood cell", "Platelet", "Plasma protein"], "White blood cells (leukocytes) defend the body against pathogens."),
+    M("BIO", "Which organelle produces most of a cell's ATP?", ["Mitochondrion", "Ribosome", "Golgi apparatus", "Lysosome"], "Mitochondria carry out aerobic respiration, which produces most ATP."),
+    M("BIO", "In DNA, which base pairs with adenine?", ["Thymine", "Uracil", "Guanine", "Cytosine"], "In DNA, A pairs with T. Uracil is used in RNA, not DNA."),
+    M("BIO", "Which of the following is a living cell?", ["A bacterium", "A virus", "A protein", "A salt crystal"], "Bacteria are living prokaryotic cells. Viruses are not cells, and proteins and salt crystals are not organisms."),
+    M("CHEM", "What is the chemical formula for water?", ["H₂O", "CO₂", "O₂", "NaCl"], "A water molecule has two hydrogen atoms and one oxygen atom."),
+    M("CHEM", "On the pH scale, a solution with pH 7 is", ["neutral", "strongly acidic", "strongly basic", "always salty"], "pH 7 is neutral. Below 7 is acidic; above 7 is basic."),
+    H("CHEM", "The image shows part of the periodic table (periods 2 and 3). Select the noble gas in period 2.", { cols: 8, cells: ["Li 3", "Be 4", "B 5", "C 6", "N 7", "O 8", "F 9", "Ne 10", "Na 11", "Mg 12", "Al 13", "Si 14", "P 15", "S 16", "Cl 17", "Ar 18"], note: "Top row: period 2. Bottom row: period 3. Columns: groups 1, 2, and 13–18." }, 7, "Noble gases are in group 18, the last column. In period 2, that is neon (Ne). Argon is the period 3 noble gas."),
+    M("SR", "A student waters one plant every day and a second plant once a week, then measures their heights. What is the independent variable?", ["How often each plant is watered", "The height of each plant", "The color of the pots", "The final lab report"], "The independent variable is what the student deliberately changes: watering frequency."),
+    M("SR", "In the same plant experiment, what is the dependent variable?", ["The height of each plant", "How often each plant is watered", "The type of soil, if it is kept the same", "The day the experiment started"], "The dependent variable is what is measured in response: plant height."),
+  ],
+  [
+    M("CSE", "Choose the word that correctly completes the sentence: “The nurse ___ the chart before lunch.”", ["updated", "update", "updating", "updatesed"], "The sentence needs a past-tense verb: updated."),
+    M("CSE", "Which word is spelled correctly?", ["hospital", "hospitle", "hospetal", "hospitel"], "The correct spelling is hospital."),
+    M("CSE", "Which command is punctuated correctly?", ["Please sit down.", "Please sit down", "please sit down.", "Please sit down?"], "A polite command ends with a period and begins with a capital letter."),
+    M("CSE", "Choose the word that correctly completes the sentence: “Maria packed ___ lunch.”", ["her", "she", "hers'", "them"], "The possessive pronoun “her” shows that the lunch belongs to Maria."),
+    M("CSE", "Which sentence uses a capital letter correctly?", ["We visited Central Clinic on Monday.", "We visited central clinic on monday.", "we visited Central Clinic on Monday.", "We visited Central clinic on Monday."], "Capitalize the first word, proper names (Central Clinic), and days of the week (Monday)."),
+    M("KL", "Which sentence is a complete thought?", ["The clinic opens at eight.", "When the clinic opens.", "Opening at eight.", "Because the clinic opens."], "A complete sentence has a subject and a verb and expresses a full thought."),
+    M("KL", "Which word is the best transition? “Wash your hands. ___, put on gloves.”", ["Next", "However", "Although", "Despite"], "“Next” shows the following step in a sequence."),
+    M("KL", "Which sentence is written in the active voice?", ["The aide cleaned the room.", "The room was cleaned by the aide.", "The room was cleaned.", "The room had been cleaned."], "In active voice, the subject (the aide) performs the action."),
+    M("VO", "In the word “hypoglycemia,” the prefix “hypo-” means", ["below or under normal", "above normal", "around", "without"], "Hypo- means below; hypoglycemia is low blood sugar."),
+    M("VO", "The root “cardi” in “cardiology” refers to the", ["heart", "lungs", "brain", "blood"], "Cardi/o means heart."),
+    M("VO", "In the word “tonsillitis,” the suffix “-itis” means", ["inflammation", "removal", "study of", "pain"], "-itis means inflammation."),
+    S("VO", "Select ALL of the words that contain a prefix meaning “not” or “opposite of.”", ["unhappy", "impossible", "rewrite", "disagree", "preview"], [0, 1, 3], "Un-, im-, and dis- mean not or opposite of. Re- means again, and pre- means before."),
+  ],
+];
