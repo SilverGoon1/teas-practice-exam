@@ -950,7 +950,7 @@ body:has(.start-shell) {
   --scene-bloom-b: #f7c9a4;
   --scene-bloom-c: #f0c14a;
   --scene-bloom-d: #d7c4f0;
-  --scene-glass: color-mix(in srgb, #fff8f1 72%, transparent);
+  --scene-glass: color-mix(in srgb, #fff8f1 88%, transparent);
   --scene-ink: #1a2a38;
 }
 
@@ -975,7 +975,7 @@ body:has(.start-shell) {
   --scene-bloom-b: #f3c9a0;
   --scene-bloom-c: #e0b04a;
   --scene-bloom-d: #e0c8b0;
-  --scene-glass: color-mix(in srgb, #fff8ee 74%, transparent);
+  --scene-glass: color-mix(in srgb, #fff8ee 88%, transparent);
   --scene-ink: #2a241c;
 }
 
@@ -1000,7 +1000,7 @@ body:has(.start-shell) {
   --scene-bloom-b: #f6d0ae;
   --scene-bloom-c: #e8bc52;
   --scene-bloom-d: #d4c8ea;
-  --scene-glass: color-mix(in srgb, #f7fbf4 74%, transparent);
+  --scene-glass: color-mix(in srgb, #f7fbf4 88%, transparent);
   --scene-ink: #1e2b24;
 }
 
@@ -1025,7 +1025,7 @@ body:has(.start-shell) {
   --scene-bloom-b: #d0a888;
   --scene-bloom-c: #d4a85a;
   --scene-bloom-d: #9a8ab8;
-  --scene-glass: color-mix(in srgb, #1c232e 72%, transparent);
+  --scene-glass: color-mix(in srgb, #1c232e 88%, transparent);
   --scene-ink: #f3ead8;
 }
 
@@ -1050,24 +1050,140 @@ body:has(.start-shell) {
   overflow: hidden;
 }
 
-.trail-scene-svg {
+.trail-sky {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, var(--scene-sky-top) 0%, var(--scene-sky-mid) 34%, var(--scene-sky-low) 58%, var(--scene-horizon) 78%, var(--scene-hill-far) 100%);
+}
+
+.trail-sun {
+  position: absolute;
+  top: 8%;
+  right: 10%;
+  width: clamp(72px, 12vw, 118px);
+  height: clamp(72px, 12vw, 118px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, var(--scene-sun-core) 0%, var(--scene-sun) 46%, transparent 72%);
+  box-shadow:
+    0 0 0 10px color-mix(in srgb, var(--scene-sun) 28%, transparent),
+    0 0 80px 28px color-mix(in srgb, var(--scene-sun) 42%, transparent);
+}
+
+.trail-clouds { position: absolute; inset: 0; }
+
+.trail-cloud {
+  position: absolute;
+  display: block;
+  background: var(--scene-cloud);
+  border-radius: 999px;
+  opacity: 0.78;
+  filter: blur(0.2px);
+}
+
+.trail-cloud::before,
+.trail-cloud::after {
+  content: "";
+  position: absolute;
+  background: inherit;
+  border-radius: 50%;
+}
+
+.trail-cloud.c1 {
+  top: 14%;
+  left: 8%;
+  width: 118px;
+  height: 28px;
+  animation: cloud-drift 28s ease-in-out infinite;
+}
+.trail-cloud.c1::before { width: 42px; height: 42px; left: 18px; top: -20px; }
+.trail-cloud.c1::after { width: 54px; height: 54px; left: 48px; top: -28px; }
+
+.trail-cloud.c2 {
+  top: 9%;
+  left: 42%;
+  width: 92px;
+  height: 22px;
+  opacity: 0.62;
+  animation: cloud-drift 36s ease-in-out infinite reverse;
+}
+.trail-cloud.c2::before { width: 32px; height: 32px; left: 14px; top: -16px; }
+.trail-cloud.c2::after { width: 40px; height: 40px; left: 40px; top: -22px; }
+
+.trail-cloud.c3 {
+  top: 20%;
+  right: 22%;
+  width: 86px;
+  height: 20px;
+  opacity: 0.7;
+  animation: cloud-drift 32s ease-in-out infinite;
+}
+.trail-cloud.c3::before { width: 30px; height: 30px; left: 12px; top: -14px; }
+.trail-cloud.c3::after { width: 38px; height: 38px; left: 36px; top: -20px; }
+
+.trail-hills,
+.trail-flora {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   width: 100%;
-  height: 100%;
+  height: 66%;
   display: block;
 }
 
-.trail-cloud { transform-box: fill-box; }
+.trail-bloom,
+.trail-grass {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+}
 
-.trail-cloud.c1 { animation: cloud-drift 28s ease-in-out infinite; }
-.trail-cloud.c2 { animation: cloud-drift 36s ease-in-out infinite reverse; }
-.trail-cloud.c3 { animation: cloud-drift 32s ease-in-out infinite; }
+.trail-bloom::before,
+.trail-bloom::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: var(--scene-bloom-a);
+  box-shadow:
+    8px 0 0 var(--scene-bloom-a),
+    -8px 0 0 var(--scene-bloom-a),
+    0 8px 0 var(--scene-bloom-a),
+    0 -8px 0 var(--scene-bloom-a);
+}
+
+.trail-bloom.tone-b::before,
+.trail-bloom.tone-b::after { background: var(--scene-bloom-b); box-shadow: 8px 0 0 var(--scene-bloom-b), -8px 0 0 var(--scene-bloom-b), 0 8px 0 var(--scene-bloom-b), 0 -8px 0 var(--scene-bloom-b); }
+
+.trail-bloom.tone-d::before,
+.trail-bloom.tone-d::after { background: var(--scene-bloom-d); box-shadow: 8px 0 0 var(--scene-bloom-d), -8px 0 0 var(--scene-bloom-d), 0 8px 0 var(--scene-bloom-d), 0 -8px 0 var(--scene-bloom-d); }
+
+.trail-bloom::after {
+  inset: 8px;
+  background: var(--scene-bloom-c);
+  box-shadow: none;
+}
+
+.trail-grass::before,
+.trail-grass::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 2px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--scene-grass);
+}
+
+.trail-grass::before { left: 4px; transform: rotate(-18deg); }
+.trail-grass::after { left: 10px; transform: rotate(16deg); height: 12px; }
 
 @keyframes cloud-drift {
   0%, 100% { transform: translateX(0); }
   50% { transform: translateX(28px); }
 }
 
-.start-top,
 .path-meter,
 .path-stage,
 .start-dock {
@@ -1076,6 +1192,8 @@ body:has(.start-shell) {
 }
 
 .start-top {
+  position: relative;
+  z-index: 30;
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -1083,10 +1201,10 @@ body:has(.start-shell) {
   min-height: 44px;
   padding: 6px 8px;
   border-radius: 18px;
-  background: var(--scene-glass);
+  background: color-mix(in srgb, var(--surface) 82%, var(--scene-glass));
   border: 1px solid color-mix(in srgb, var(--surface) 55%, transparent);
   box-shadow: var(--shadow);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(14px);
 }
 
 .stat-pills { margin-left: auto; }
@@ -1173,7 +1291,7 @@ body:has(.start-shell) {
 
 .icon-btn svg { width: 18px; height: 18px; }
 
-.settings-wrap { position: relative; }
+.settings-wrap { position: relative; z-index: 31; }
 
 .settings-pop {
   position: fixed;
@@ -1257,11 +1375,11 @@ body:has(.start-shell) {
 
 .path-curve path {
   fill: none;
-  stroke: color-mix(in srgb, var(--scene-trail) 82%, #fff);
-  stroke-width: 14;
+  stroke: color-mix(in srgb, var(--scene-trail) 88%, #fff);
+  stroke-width: 18;
   stroke-linecap: round;
   stroke-linejoin: round;
-  filter: drop-shadow(0 2px 0 color-mix(in srgb, var(--scene-trail-edge) 70%, transparent));
+  filter: drop-shadow(0 3px 0 color-mix(in srgb, var(--scene-trail-edge) 75%, transparent));
 }
 
 .path-list {
@@ -1417,10 +1535,10 @@ body:has(.start-shell) {
   gap: 6px;
   padding: 8px 10px;
   border-radius: 18px;
-  background: var(--scene-glass);
+  background: color-mix(in srgb, var(--surface) 86%, var(--scene-glass));
   border: 1px solid color-mix(in srgb, var(--surface) 55%, transparent);
   box-shadow: var(--shadow);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(14px);
 }
 
 .start-hint {
@@ -1604,6 +1722,8 @@ body:has(.start-shell) {
 }
 
 @media (max-width: 560px) {
+  .trail-sun { top: 13%; right: 5%; width: 64px; height: 64px; }
+  .trail-cloud.c2 { left: 28%; }
   .start-top {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
