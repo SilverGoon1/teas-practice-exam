@@ -189,11 +189,27 @@ export function applyAnswer(p: Progress, level: number, correct: boolean): { pro
   };
 }
 
+export const PASS_PCT = 60;
+
+export function passedLevel(pct: number): boolean {
+  return pct >= PASS_PCT;
+}
+
 export function completeLevel(p: Progress, level: LevelId, pct: number, fullExam: boolean): Progress {
   const rec = p.levels[level];
+  if (!fullExam) {
+    return {
+      ...p,
+      levels: {
+        ...p.levels,
+        [level]: { ...rec, attempts: rec.attempts + 1 },
+      },
+    };
+  }
   const stars = starsFor(pct);
-  const bonus = fullExam ? 40 * level + stars * 15 : 0;
-  const firstClear = fullExam && !p.pointsAwarded[level];
+  const passed = passedLevel(pct);
+  const bonus = passed ? 40 * level + stars * 15 : 0;
+  const firstClear = passed && !p.pointsAwarded[level];
   return {
     ...p,
     xp: p.xp + bonus,
@@ -202,11 +218,11 @@ export function completeLevel(p: Progress, level: LevelId, pct: number, fullExam
     levels: {
       ...p.levels,
       [level]: {
-        completed: rec.completed || fullExam,
+        completed: rec.completed || passed,
         bestPct: Math.max(rec.bestPct, pct),
         stars: Math.max(rec.stars, stars),
         attempts: rec.attempts + 1,
-        bouquet: rec.bouquet || fullExam,
+        bouquet: rec.bouquet || passed,
       },
     },
   };

@@ -105,6 +105,8 @@ describe("scoring", () => {
     expect(parseNum("220 mg")).toBe(220);
     expect(parseNum("$68.04")).toBe(68.04);
     expect(parseNum("100.4°F")).toBe(100.4);
+    expect(parseNum("125 mL/h")).toBe(125);
+    expect(parseNum("120 mL/h")).toBe(120);
     expect(parseNum("")).toBeNaN();
     expect(parseNum("abc")).toBeNaN();
   });
@@ -232,6 +234,7 @@ describe("localStorage", () => {
       deadline: 12345,
       used: [10, 0, 0, 0],
       paused: false,
+      pausedAt: 0,
     };
     installStorage({ [KEY]: JSON.stringify(saved) });
     expect(load()).toEqual(saved);

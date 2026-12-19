@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Calculator } from "./components/Calculator";
 import { Celebrate } from "./components/Celebrate";
 import { DataTable, HBars, Metrics, VBars } from "./components/Bits";
@@ -17,7 +17,9 @@ import {
   level as prepLevel,
   load,
   mmss,
+  pauseExam,
   pct,
+  resumeExam,
   scoreExam,
   sectionsOf,
   startExam,
@@ -25,7 +27,7 @@ import {
   type Ans,
   type St,
 } from "./exam/logic";
-import { applyAnswer, completeLevel, isLevelUnlocked, loadProgress, rankFor, redeemVoucher, saveProgress, type Progress } from "./exam/progress";
+import { applyAnswer, completeLevel, freshProgress, isLevelUnlocked, loadProgress, passedLevel, rankFor, redeemVoucher, saveProgress, type Progress } from "./exam/progress";
 
 const HINT: Record<Kind, string> = {
   mc: "Select one answer.",
@@ -92,6 +94,8 @@ export function Exam() {
   const [fsub, setFsub] = useState("all");
   const [celebrate, setCelebrate] = useState<LevelId | null>(null);
   const [combo, setCombo] = useState<string | null>(null);
+  const [confirmExit, setConfirmExit] = useState(false);
+  const tallyLock = useRef(false);
   const timed = !st.practice;
   const SECS = sectionsOf(st);
 
@@ -134,17 +138,23 @@ export function Exam() {
   }, [st.idx, st.phase, st.sec]);
 
   useEffect(() => {
-    if (st.phase !== "results" || st.tallied) return;
+    if (st.phase !== "results") {
+      tallyLock.current = false;
+      return;
+    }
+    if (st.tallied || tallyLock.current) return;
+    tallyLock.current = true;
     const scored = scoreExam(st);
+    const awardQs = (st.scope === "section" ? SECS[st.sec].qs : SECS.flatMap((s) => s.qs)).filter((q) => !st.awarded[q.id]);
     setProgress((p) => {
-      const awardQs = (st.scope === "section" ? SECS[st.sec].qs : SECS.flatMap((s) => s.qs)).filter((q) => !st.awarded[q.id]);
       let next = p;
       for (const q of awardQs) next = applyAnswer(next, st.track === "level" ? st.level : 2, isCorrect(q, st.ans[q.id])).progress;
       if (st.track === "level") next = completeLevel(next, st.level, scored.pct, st.scope === "full");
       return next;
     });
-    if (st.track === "level" && st.scope === "full") setCelebrate(st.level);
+    if (st.track === "level" && st.scope === "full" && passedLevel(scored.pct)) setCelebrate(st.level);
     setSt((s) => {
+      if (s.tallied) return s;
       const ids = (s.scope === "section" ? sectionsOf(s)[s.sec].qs : sectionsOf(s).flatMap((sec) => sec.qs)).map((q) => q.id);
       const awarded = { ...s.awarded };
       ids.forEach((id) => {
@@ -169,19 +179,24 @@ export function Exam() {
   };
 
   const awardOne = (q: Q, answer: Ans | undefined) => {
+    if (st.awarded[q.id]) return;
+    const ok = isCorrect(q, answer);
+    const result = applyAnswer(progress, st.track === "level" ? st.level : 2, ok);
     setSt((s) => {
       if (s.awarded[q.id]) return s;
       return { ...s, awarded: { ...s.awarded, [q.id]: true }, chk: { ...s.chk, [q.id]: true } };
     });
-    setProgress((p) => {
-      const ok = isCorrect(q, answer);
-      const result = applyAnswer(p, st.track === "level" ? st.level : 2, ok);
-      if (ok && result.progress.streak >= 2) setCombo("+" + result.gained + " XP · " + result.progress.streak + " streak");
-      else if (ok) setCombo("+" + result.gained + " XP");
-      else setCombo("Streak reset");
-      window.setTimeout(() => setCombo(null), 1400);
-      return result.progress;
-    });
+    setProgress(result.progress);
+    if (ok && result.progress.streak >= 2) setCombo("+" + result.gained + " XP · " + result.progress.streak + " streak");
+    else if (ok) setCombo("+" + result.gained + " XP");
+    else setCombo("Streak reset");
+    window.setTimeout(() => setCombo(null), 1400);
+  };
+
+  const requestExit = () => setConfirmExit(true);
+  const saveAndExit = () => {
+    setConfirmExit(false);
+    setSt((s) => pauseExam(s));
   };
 
   const navGrid = (s: Sec, onPick: (i: number) => void, cur: number) => (
@@ -334,7 +349,12 @@ export function Exam() {
         onReplay={(lv) => {
           if (progress.levels[lv].bouquet) setCelebrate(lv);
         }}
-        onResume={() => setSt((s) => ({ ...s, paused: false }))}
+        onResume={() => setSt((s) => resumeExam(s))}
+        onReset={() => {
+          setCelebrate(null);
+          setProgress(freshProgress());
+          setSt(freshSt(st.practice));
+        }}
         onRedeem={(id) => {
           const result = redeemVoucher(progress, id);
           if (!result.ok) return null;
@@ -349,7 +369,7 @@ export function Exam() {
       <section className="card" data-testid="section-intro">
         <h2>
           {lv ? "Level " + lv.id + " · " + lv.name + " · " : ""}
-          {"Section " + (st.sec + 1) + " of " + (st.scope === "section" ? "1" : "4") + ": " + sec.name}
+          {st.scope === "section" ? sec.name : "Section " + (st.sec + 1) + " of 4: " + sec.name}
         </h2>
         <p>{sec.qs.length + " questions · " + (timed ? sec.min + " minutes" : "untimed practice") + ". " + sec.note}</p>
         <p>{"Covers: " + sec.subs.map(([, v]) => v).join(", ") + "."}</p>
@@ -366,8 +386,8 @@ export function Exam() {
           <button type="button" className="btn primary" onClick={startSection}>
             Start section
           </button>
-          <button type="button" className="btn" onClick={() => setSt((s) => ({ ...s, paused: true }))}>
-            Back to levels
+          <button type="button" className="btn" onClick={requestExit}>
+            Save & Exit
           </button>
         </div>
       </section>
@@ -395,6 +415,9 @@ export function Exam() {
           <button type="button" className="btn primary" onClick={() => setSt((s) => endBreak(s))}>
             Continue to Science
           </button>
+          <button type="button" className="btn" onClick={requestExit}>
+            Save & Exit
+          </button>
         </div>
       </section>
     );
@@ -421,6 +444,9 @@ export function Exam() {
           </button>
           <button type="button" className="btn" onClick={() => go(st.idx)}>
             Back to questions
+          </button>
+          <button type="button" className="btn" onClick={requestExit}>
+            Save & Exit
           </button>
         </div>
       </section>
@@ -483,6 +509,9 @@ export function Exam() {
             onClick={() => setSt((s) => ({ ...s, flag: { ...s.flag, [q.id]: !s.flag[q.id] } }))}
           >
             {st.flag[q.id] ? "Unflag" : "Flag for review"}
+          </button>
+          <button type="button" className="btn" data-testid="save-exit" onClick={requestExit}>
+            Save & Exit
           </button>
         </div>
         {showNav ? navGrid(sec, go, st.idx) : null}
@@ -612,7 +641,7 @@ export function Exam() {
             />
           ) : null}
           <div className="actions">
-            {st.track === "level" && st.scope === "full" ? (
+            {st.track === "level" && st.scope === "full" && progress.levels[st.level].bouquet ? (
               <button type="button" className="btn primary" onClick={() => setCelebrate(st.level)}>
                 Replay bouquet
               </button>
@@ -663,8 +692,8 @@ export function Exam() {
                 }}
               >
                 <option value="all">All sections</option>
-                {SECS.map((s, i) => (
-                  <option key={s.name} value={String(i)}>
+                {activeSecs.map((s) => (
+                  <option key={s.name} value={String(s.qs[0]?.sec ?? 0)}>
                     {s.name}
                   </option>
                 ))}
@@ -738,6 +767,22 @@ export function Exam() {
       ) : null}
       {celebrate ? (
         <Celebrate level={celebrate} points={progress.points} replay={st.phase !== "results"} onClose={() => setCelebrate(null)} />
+      ) : null}
+      {confirmExit ? (
+        <div className="sheet-scrim" role="presentation" onClick={() => setConfirmExit(false)}>
+          <div className="node-sheet" role="dialog" aria-modal="true" aria-labelledby="exit-title" data-testid="exit-confirm" onClick={(e) => e.stopPropagation()}>
+            <h2 id="exit-title">Save and exit?</h2>
+            <p>Your answers stay saved. You can resume this attempt from the level path.</p>
+            <div className="actions">
+              <button type="button" className="btn primary" onClick={saveAndExit}>
+                Save & Exit
+              </button>
+              <button type="button" className="btn" onClick={() => setConfirmExit(false)}>
+                Keep working
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
     </>
   );

@@ -5,6 +5,7 @@ import {
   LEVEL_POINTS,
   TOTAL_LEVEL_POINTS,
   VOUCHERS,
+  PASS_PCT,
   completeLevel,
   completedCount,
   currentLevelId,
@@ -15,6 +16,7 @@ import {
   rankFor,
   redeemVoucher,
   saveProgress,
+  passedLevel,
   starsFor,
   unlockedRewardIds,
   xpForAnswer,
@@ -104,6 +106,25 @@ describe("xp, streaks, and persistence", () => {
     expect(currentLevelId(afterTwo)).toBe(3);
     expect(isLevelUnlocked(afterTwo, 4)).toBe(false);
     expect(unlockedRewardIds(afterTwo)).toEqual([1, 2]);
+  });
+
+  it("requires 60% on a full exam to complete, unlock, award points, and open the bouquet", () => {
+    expect(PASS_PCT).toBe(60);
+    expect(passedLevel(59.9)).toBe(false);
+    expect(passedLevel(60)).toBe(true);
+    const failed = completeLevel(freshProgress(), 1, 0, true);
+    expect(failed.levels[1].completed).toBe(false);
+    expect(failed.levels[1].bouquet).toBe(false);
+    expect(failed.points).toBe(0);
+    expect(failed.levels[1].bestPct).toBe(0);
+    const drilled = completeLevel(completeLevel(freshProgress(), 1, 88, true), 1, 100, false);
+    expect(drilled.levels[1].bestPct).toBe(88);
+    expect(drilled.levels[1].stars).toBe(2);
+    expect(drilled.levels[1].attempts).toBe(2);
+    expect(drilled.points).toBe(25);
+    const retry = completeLevel(failed, 1, 60, true);
+    expect(retry.levels[1].completed).toBe(true);
+    expect(retry.points).toBe(25);
   });
 });
 

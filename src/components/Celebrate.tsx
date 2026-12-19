@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Bouquet } from "./Bouquet";
 import { celebrationFor } from "../exam/celebrate";
 import { LEVEL_POINTS } from "../exam/progress";
@@ -17,6 +18,20 @@ export function Celebrate({
   const c = celebrationFor(level);
   const gained = LEVEL_POINTS[level];
   const petals = level === 1 ? 8 : level === 2 ? 14 : level === 3 ? 20 : level === 4 ? 28 : 40;
+
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+
   return (
     <div className={"celebrate-scrim lv" + level} role="presentation" onClick={onClose}>
       <div
@@ -39,22 +54,24 @@ export function Celebrate({
             ? Array.from({ length: 18 }, (_, i) => <span key={"c" + i} className="confetti" style={{ left: `${(i * 11) % 100}%`, animationDelay: `${(i % 6) * 0.12}s` }} />)
             : null}
         </div>
-        {level >= 5 ? <div className="gm-badge">Grandmaster</div> : null}
-        <p className="celebrate-kicker">{c.kicker}</p>
-        <h2 id="celebrate-title">{c.title}</h2>
-        <p className="points-burst" data-testid="celebrate-points">
-          +{gained} pts
-        </p>
-        <p className="points-total" data-testid="celebrate-balance">
-          Balance {points} pts
-        </p>
-        <Bouquet level={level} size={level >= 4 ? 280 : 250} />
-        <p className="bouquet-name">{c.bouquetName}</p>
-        <p>{c.message}</p>
-        <div className="actions">
-          <button type="button" className="btn primary" onClick={onClose}>
-            {replay ? "Close bouquet" : "Continue"}
-          </button>
+        <div className="celebrate-body">
+          {level >= 5 ? <div className="gm-badge">Grandmaster</div> : null}
+          <p className="celebrate-kicker">{c.kicker}</p>
+          <h2 id="celebrate-title">{c.title}</h2>
+          <p className="points-burst" data-testid="celebrate-points">
+            +{gained} pts
+          </p>
+          <p className="points-total" data-testid="celebrate-balance">
+            Balance {points} pts
+          </p>
+          <Bouquet level={level} size={level >= 4 ? 280 : 250} />
+          <p className="bouquet-name">{c.bouquetName}</p>
+          <p>{c.message}</p>
+          <div className="actions celebrate-actions">
+            <button type="button" className="btn primary" onClick={onClose}>
+              {replay ? "Close bouquet" : "Continue"}
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -57,6 +57,7 @@ export function Home({
   onReplay,
   onResume,
   onRedeem,
+  onReset,
 }: {
   progress: Progress;
   practice: boolean;
@@ -68,6 +69,7 @@ export function Home({
   onReplay: (level: LevelId) => void;
   onResume: () => void;
   onRedeem: (id: VoucherId) => RedeemedVoucher | null;
+  onReset: () => void;
 }) {
   const { theme, setTheme } = useTheme();
   const current = currentLevelId(progress);
@@ -77,6 +79,7 @@ export function Home({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [rewardsOpen, setRewardsOpen] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
   const [picked, setPicked] = useState<LevelId | null>(null);
   const settingsId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -259,6 +262,17 @@ export function Home({
                 >
                   Classic 170-question exam
                 </button>
+                <button
+                  type="button"
+                  className="btn"
+                  data-testid="reset-progress-btn"
+                  onClick={() => {
+                    setSettingsOpen(false);
+                    setResetOpen(true);
+                  }}
+                >
+                  Reset Progress
+                </button>
                 <p className="settings-note">Unofficial practice. Not affiliated with ATI.</p>
               </div>
             ) : null}
@@ -383,6 +397,30 @@ export function Home({
               ) : null}
               <button type="button" className="btn" onClick={() => setPicked(null)}>
                 Close
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {resetOpen ? (
+        <div className="sheet-scrim" role="presentation" onClick={() => setResetOpen(false)}>
+          <div className="node-sheet" role="dialog" aria-modal="true" aria-labelledby="reset-title" data-testid="reset-confirm" onClick={(e) => e.stopPropagation()}>
+            <h2 id="reset-title">Reset progress?</h2>
+            <p>This clears XP, streaks, level scores, points, vouchers, and unlocked rewards on this device.</p>
+            <div className="actions">
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => {
+                  setResetOpen(false);
+                  onReset();
+                }}
+              >
+                Reset everything
+              </button>
+              <button type="button" className="btn" onClick={() => setResetOpen(false)}>
+                Cancel
               </button>
             </div>
           </div>

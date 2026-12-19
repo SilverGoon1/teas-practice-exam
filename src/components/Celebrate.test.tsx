@@ -30,6 +30,7 @@ function renderHome(
         onReplay={() => undefined}
         onResume={() => undefined}
         onRedeem={onRedeem}
+        onReset={() => undefined}
       />
     </ThemeProvider>,
   );
@@ -144,6 +145,7 @@ describe("Duolingo start path", () => {
             onStartClassic={() => undefined}
             onReplay={() => undefined}
             onResume={() => undefined}
+            onReset={() => undefined}
             onRedeem={(next) => {
               const again = redeemVoucher(progress, next, new Date("2026-12-19T12:00:00Z"));
               if (!again.ok) return null;

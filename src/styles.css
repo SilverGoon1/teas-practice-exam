@@ -832,7 +832,11 @@ tbody tr:nth-child(even) { background: color-mix(in srgb, var(--fill) 65%, trans
 
 .celebrate-card .bouquet { width: min(280px, 78vw); height: auto; }
 
-.celebrate-fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.celebrate-fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+
+.celebrate-body { position: relative; z-index: 1; }
+
+.celebrate-actions { justify-content: center; }
 
 .petal, .spark, .confetti {
   position: absolute;

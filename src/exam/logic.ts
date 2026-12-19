@@ -22,6 +22,7 @@ export type St = {
   deadline: number;
   used: number[];
   paused: boolean;
+  pausedAt: number;
 };
 
 export const KEY = "teas7-practice-exam-v2";
@@ -53,6 +54,7 @@ export const freshSt = (practice: boolean): St => ({
   deadline: 0,
   used: [0, 0, 0, 0],
   paused: false,
+  pausedAt: 0,
 });
 
 export function startExam(practice: boolean, track: Track, level: LevelId, scope: Scope, sec = 0): St {
@@ -97,6 +99,7 @@ export function load(): St {
       deadline: typeof v.deadline === "number" ? v.deadline : 0,
       used: [0, 1, 2, 3].map((i) => (typeof v.used?.[i] === "number" ? v.used[i] : 0)),
       paused: !!v.paused,
+      pausedAt: typeof v.pausedAt === "number" ? v.pausedAt : 0,
     };
   } catch {
     return freshSt(false);
@@ -104,7 +107,9 @@ export function load(): St {
 }
 
 export function parseNum(s: string): number {
-  const t = s.replace(/[$,%]/g, "").replace(/[a-zA-Z°]+/g, "").trim();
+  let t = s.replace(/[$,]/g, "").replace(/%/g, "").trim();
+  t = t.replace(/\s*[a-zA-Z°µμ]+(?:\s*\/\s*[a-zA-Z°µμ]+)?\s*$/u, "").trim();
+  t = t.replace(/[°]/g, "").trim();
   const mx = t.match(/^(-?)(\d+)\s+(\d+)\/(\d+)$/);
   if (mx) {
     const v = Number(mx[2]) + Number(mx[3]) / Number(mx[4]);
@@ -155,7 +160,21 @@ export function ansText(q: Q, a: Ans | undefined): string {
       .join("; ");
   }
   if (q.t === "ord" && Array.isArray(a)) return a.map((i: number) => q.o[i]).join(" → ");
-  return String(a).trim() + (q.u && q.u !== "%" ? " " + q.u : "");
+  const raw = String(a).trim();
+  if (!q.u || q.u === "%") return q.u === "%" && !raw.endsWith("%") ? raw + "%" : raw;
+  const unit = q.u.toLowerCase();
+  return raw.toLowerCase().includes(unit) ? raw : raw + " " + q.u;
+}
+
+export function pauseExam(s: St, now = Date.now()): St {
+  if (s.phase === "start" || s.paused) return s;
+  return { ...s, paused: true, pausedAt: now };
+}
+
+export function resumeExam(s: St, now = Date.now()): St {
+  if (!s.paused) return s;
+  const shift = s.pausedAt > 0 ? Math.max(0, now - s.pausedAt) : 0;
+  return { ...s, paused: false, pausedAt: 0, deadline: s.deadline > 0 ? s.deadline + shift : 0 };
 }
 
 export function keyText(q: Q): string {
