@@ -13,6 +13,8 @@ import {
   mmss,
   parseNum,
   pct,
+  sectionsOf,
+  startExam,
   submitSection,
   type St,
 } from "./logic";
@@ -179,6 +181,7 @@ describe("section flow", () => {
   const qState = (sec: number): St => ({
     ...freshSt(false),
     phase: "q",
+    track: "classic",
     sec,
     deadline: 1_000_000,
   });
@@ -220,6 +223,7 @@ describe("localStorage", () => {
     const saved: St = {
       ...freshSt(true),
       phase: "q",
+      track: "classic",
       sec: 1,
       idx: 4,
       ans: { "1-3": "5.5" },
@@ -236,5 +240,16 @@ describe("localStorage", () => {
 
     installStorage({ [KEY]: JSON.stringify({ ...saved, idx: 999 }) });
     expect(load().idx).toBe(SECS[1].qs.length - 1);
+  });
+
+  it("starts a chosen level and restores it", () => {
+    installStorage();
+    const started = startExam(true, "level", 5, "full");
+    expect(started.level).toBe(5);
+    expect(started.phase).toBe("intro");
+    expect(sectionsOf(started)[0].qs.length).toBe(12);
+    installStorage({ [KEY]: JSON.stringify(started) });
+    expect(load().level).toBe(5);
+    expect(load().track).toBe("level");
   });
 });

@@ -1,7 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Calculator } from "./components/Calculator";
+import { Celebrate } from "./components/Celebrate";
 import { DataTable, HBars, Metrics, VBars } from "./components/Bits";
-import { DISP, P, SECS, SUBN, TOTAL, type Kind, type Q, type Sec } from "./exam/content";
+import { Home } from "./components/Home";
+import { DISP, P, SUBN, levelById, type LevelId } from "./exam/levels";
+import type { Kind, Q, Sec } from "./exam/model";
 import {
   KEY,
   L,
@@ -11,15 +14,18 @@ import {
   freshSt,
   isCorrect,
   keyText,
-  level,
+  level as prepLevel,
   load,
   mmss,
   pct,
+  scoreExam,
+  sectionsOf,
+  startExam,
   submitSection,
   type Ans,
   type St,
 } from "./exam/logic";
-import { THEMES, useTheme } from "./theme";
+import { applyAnswer, completeLevel, loadProgress, rankFor, saveProgress, type Progress } from "./exam/progress";
 
 const HINT: Record<Kind, string> = {
   mc: "Select one answer.",
@@ -53,11 +59,12 @@ const TIPS: string[][] = [
 ];
 
 function budget(sec: Sec): string {
-  return mmss(Math.round((sec.min * 60) / sec.qs.length));
+  return mmss(Math.round((sec.min * 60) / Math.max(1, sec.qs.length)));
 }
 
 function Passage({ id }: { id: string }) {
   const p = P[id];
+  if (!p) return null;
   return (
     <article className="passage">
       <h3>{p.title}</h3>
@@ -75,15 +82,18 @@ function optClass(sel: boolean, mark: string): string {
 }
 
 export function Exam() {
-  const { theme, setTheme } = useTheme();
   const [st, setSt] = useState<St>(() => load());
+  const [progress, setProgress] = useState<Progress>(() => loadProgress());
   const [now, setNow] = useState(() => Date.now());
   const [showNav, setShowNav] = useState(false);
   const [showCalc, setShowCalc] = useState(false);
   const [filt, setFilt] = useState<"all" | "wrong" | "flag">("all");
   const [fsec, setFsec] = useState("all");
   const [fsub, setFsub] = useState("all");
+  const [celebrate, setCelebrate] = useState<LevelId | null>(null);
+  const [combo, setCombo] = useState<string | null>(null);
   const timed = !st.practice;
+  const SECS = sectionsOf(st);
 
   useEffect(() => {
     try {
@@ -92,6 +102,10 @@ export function Exam() {
       /* ignore quota / private mode */
     }
   }, [st]);
+
+  useEffect(() => {
+    saveProgress(progress);
+  }, [progress]);
 
   useEffect(() => {
     const tick = () => setNow(Date.now());
@@ -119,7 +133,30 @@ export function Exam() {
     if (st.phase !== "start") window.scrollTo(0, 0);
   }, [st.idx, st.phase, st.sec]);
 
-  const sec = SECS[st.sec];
+  useEffect(() => {
+    if (st.phase !== "results" || st.tallied) return;
+    const scored = scoreExam(st);
+    setProgress((p) => {
+      const awardQs = (st.scope === "section" ? SECS[st.sec].qs : SECS.flatMap((s) => s.qs)).filter((q) => !st.awarded[q.id]);
+      let next = p;
+      for (const q of awardQs) next = applyAnswer(next, st.track === "level" ? st.level : 2, isCorrect(q, st.ans[q.id])).progress;
+      if (st.track === "level") next = completeLevel(next, st.level, scored.pct, st.scope === "full");
+      return next;
+    });
+    if (st.track === "level" && st.scope === "full") setCelebrate(st.level);
+    setSt((s) => {
+      const ids = (s.scope === "section" ? sectionsOf(s)[s.sec].qs : sectionsOf(s).flatMap((sec) => sec.qs)).map((q) => q.id);
+      const awarded = { ...s.awarded };
+      ids.forEach((id) => {
+        awarded[id] = true;
+      });
+      return { ...s, awarded, tallied: true };
+    });
+    // Results scoring should run once per arrival at the report.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [st.phase, st.tallied]);
+
+  const sec = SECS[st.sec] ?? SECS[0];
   const remain = Math.max(0, Math.round((st.deadline - now) / 1000));
   const setAns = (id: string, v: Ans) => setSt((s) => ({ ...s, ans: { ...s.ans, [id]: v } }));
   const go = (i: number) => setSt((s) => ({ ...s, idx: i, phase: "q" }));
@@ -128,7 +165,23 @@ export function Exam() {
     setNow(t);
     setShowNav(false);
     setShowCalc(false);
-    setSt((s) => ({ ...s, phase: "q", idx: 0, deadline: t + SECS[s.sec].min * 60000 }));
+    setSt((s) => ({ ...s, phase: "q", idx: 0, deadline: t + sectionsOf(s)[s.sec].min * 60000 }));
+  };
+
+  const awardOne = (q: Q, answer: Ans | undefined) => {
+    setSt((s) => {
+      if (s.awarded[q.id]) return s;
+      return { ...s, awarded: { ...s.awarded, [q.id]: true }, chk: { ...s.chk, [q.id]: true } };
+    });
+    setProgress((p) => {
+      const ok = isCorrect(q, answer);
+      const result = applyAnswer(p, st.track === "level" ? st.level : 2, ok);
+      if (ok && result.progress.streak >= 2) setCombo("+" + result.gained + " XP · " + result.progress.streak + " streak");
+      else if (ok) setCombo("+" + result.gained + " XP");
+      else setCombo("Streak reset");
+      window.setTimeout(() => setCombo(null), 1400);
+      return result.progress;
+    });
   };
 
   const navGrid = (s: Sec, onPick: (i: number) => void, cur: number) => (
@@ -155,7 +208,7 @@ export function Exam() {
 
   const response = (q: Q, locked: boolean) => {
     const a = st.ans[q.id];
-    const d = DISP[q.id];
+    const d = DISP[q.id] ?? q.o.map((_, i) => i);
     if (q.t === "mc") {
       return d.map((oi, di) => {
         const sel = a === oi;
@@ -260,90 +313,27 @@ export function Exam() {
     );
   };
 
-  const models = (
-    <section className="block">
-      <h2>Choose a look</h2>
-      <p className="muted">Four ways to read the same exam. Pick whichever stays comfortable for a few hours. Your choice is saved on this device.</p>
-      <div className="models" role="radiogroup" aria-label="Appearance">
-        {THEMES.map((t) => (
-          <button key={t.id} type="button" role="radio" aria-checked={theme === t.id} className="model" onClick={() => setTheme(t.id)}>
-            <span className="model-preview" style={{ background: t.paper, color: t.ink }}>
-              <span className="model-kicker" style={{ color: t.accent }}>
-                {t.name}
-                {theme === t.id ? " · in use" : ""}
-              </span>
-              <span className="model-sample" style={{ fontFamily: t.id === "library" ? "Georgia, Palatino, serif" : "inherit" }}>
-                Which statement is the main idea?
-              </span>
-              <span className="model-choice">
-                <span className="model-letter" style={{ background: t.accent, color: t.onAccent }}>
-                  A
-                </span>
-                <span>A short answer choice, the way it will look.</span>
-              </span>
-            </span>
-            <span className="model-note">{t.bestFor}</span>
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-
   let body: ReactNode = null;
   if (st.phase === "start") {
     body = (
-      <div data-testid="start-screen">
-        {models}
-        <section className="card">
-          <h2>Before you begin</h2>
-          <p>
-            This is a full-length rehearsal in TEAS 7 order: Reading, Mathematics, Science, then English and Language Usage. 170 questions. A 10-minute break comes after Math.
-          </p>
-          <div className="coach">
-            <p className="coach-title">Three habits that protect a score</p>
-            <ul className="tips">
-              <li>Put an answer on every item. A blank and a wrong answer both earn zero, so a best guess still helps.</li>
-              <li>Flag anything that stalls you and keep moving. You can go back while that section is still open.</li>
-              <li>Use practice mode when you want the explanation immediately. Use the timed exam when you want the real clocks.</li>
-            </ul>
-          </div>
-          <p>
-            This test follows the ATI TEAS 7 layout: four sections taken in order, each with its own timer. You can move back and forth and flag questions within a section, but once you submit a section (or its time runs out) you cannot return to it. A 10-minute optional break comes after Math.
-          </p>
-          <DataTable
-            columns={["Section", "Questions", "Time", "Pace"]}
-            rows={[
-              ...SECS.map((s) => [s.name, String(s.qs.length), s.min + " min", "about " + budget(s)]),
-              ["Total", String(TOTAL), "209 min", "plus a 10 min break"],
-            ]}
-          />
-          <p>
-            Question types include standard multiple choice, select-all-that-apply, fill-in-the-blank numbers, ordering, and hot-spot (tap the correct area of an image). Math has an on-screen calculator. Progress saves in this browser, so a refresh will not lose your place.
-          </p>
-          <label className="toggle">
-            <input
-              type="checkbox"
-              checked={st.practice}
-              onChange={(e) => setSt((s) => ({ ...s, practice: e.target.checked }))}
-            />
-            <span className="switch" aria-hidden="true" />
-            <span>Practice mode: no timers, and the answer and explanation appear after each question</span>
-          </label>
-          <div className="actions">
-            <button type="button" className="btn primary" onClick={() => setSt((s) => ({ ...freshSt(s.practice), phase: "intro" }))}>
-              {st.practice ? "Begin practice mode" : "Begin timed exam"}
-            </button>
-          </div>
-          <aside className="callout">
-            <strong>Unofficial practice test.</strong> All questions are original and are not ATI material. Scores and the preparedness level are estimates for study purposes only.
-          </aside>
-        </section>
-      </div>
+      <Home
+        progress={progress}
+        practice={st.practice}
+        onPractice={(v) => setSt((s) => ({ ...s, practice: v }))}
+        onStartLevel={(lv) => setSt(startExam(st.practice, "level", lv, "full"))}
+        onStartSection={(lv, section) => setSt(startExam(st.practice, "level", lv, "section", section))}
+        onStartClassic={() => setSt(startExam(st.practice, "classic", 1, "full"))}
+        onReplay={(lv) => setCelebrate(lv)}
+      />
     );
   } else if (st.phase === "intro") {
+    const lv = st.track === "level" ? levelById(st.level) : null;
     body = (
       <section className="card" data-testid="section-intro">
-        <h2>{"Section " + (st.sec + 1) + " of 4: " + sec.name}</h2>
+        <h2>
+          {lv ? "Level " + lv.id + " · " + lv.name + " · " : ""}
+          {"Section " + (st.sec + 1) + " of " + (st.scope === "section" ? "1" : "4") + ": " + sec.name}
+        </h2>
         <p>{sec.qs.length + " questions · " + (timed ? sec.min + " minutes" : "untimed practice") + ". " + sec.note}</p>
         <p>{"Covers: " + sec.subs.map(([, v]) => v).join(", ") + "."}</p>
         <div className="coach">
@@ -360,7 +350,7 @@ export function Exam() {
             Start section
           </button>
           <button type="button" className="btn" onClick={() => setSt((s) => freshSt(s.practice))}>
-            Restart the whole exam
+            Back to levels
           </button>
         </div>
       </section>
@@ -425,8 +415,23 @@ export function Exam() {
     const left = sec.qs.length - st.idx;
     const each = left > 0 ? Math.max(0, Math.round(remain / left)) : 0;
     const correct = locked && isCorrect(q, st.ans[q.id]);
+    const rank = rankFor(progress.xp);
     body = (
       <article data-testid="question" data-qid={q.id} data-qtype={q.t}>
+        <div className="gamebar" data-testid="game-hud">
+          <span>
+            {st.track === "level" ? "Level " + st.level + " · " : "Classic · "}
+            {rank.name} · {progress.xp} XP
+          </span>
+          <span className="streak-pill" data-testid="streak-badge">
+            Streak {progress.streak}
+          </span>
+        </div>
+        {combo ? (
+          <p className="combo" data-testid="combo-feedback" role="status">
+            {combo}
+          </p>
+        ) : null}
         <div className="qhead">
           <span>
             {sec.name} · Question {st.idx + 1} of {sec.qs.length}
@@ -481,7 +486,7 @@ export function Exam() {
               type="button"
               className="btn primary"
               disabled={!answered(st.ans[q.id])}
-              onClick={() => setSt((s) => ({ ...s, chk: { ...s.chk, [q.id]: true } }))}
+              onClick={() => awardOne(q, st.ans[q.id])}
             >
               Check answer
             </button>
@@ -498,17 +503,19 @@ export function Exam() {
       </article>
     );
   } else {
-    const rs = SECS.map((s) => {
+    const activeSecs = st.scope === "section" ? [sec] : SECS;
+    const rs = activeSecs.map((s) => {
       const c = s.qs.filter((q) => isCorrect(q, st.ans[q.id])).length;
       return { s, c, n: s.qs.length };
     });
     const tc = rs.reduce((n, r) => n + r.c, 0);
-    const op = (100 * tc) / TOTAL;
-    const subRows = SECS.flatMap((s, si) =>
+    const tot = rs.reduce((n, r) => n + r.n, 0);
+    const op = tot ? (100 * tc) / tot : 0;
+    const subRows = activeSecs.flatMap((s) =>
       s.subs.map(([k, v]) => {
         const qs = s.qs.filter((q) => q.sub === k);
         return {
-          si,
+          si: s.qs[0]?.sec ?? 0,
           key: k,
           sec: s.name,
           sub: v,
@@ -516,49 +523,49 @@ export function Exam() {
           n: qs.length,
         };
       }),
-    );
-    const answeredN = SECS.reduce((n, s) => n + s.qs.filter((q) => answered(st.ans[q.id])).length, 0);
+    ).filter((r) => r.n > 0);
+    const answeredN = activeSecs.reduce((n, s) => n + s.qs.filter((q) => answered(st.ans[q.id])).length, 0);
     const ranked = subRows.slice().sort((a, b) => a.c / a.n - b.c / b.n || b.n - a.n);
     const weak = ranked.filter((r) => r.c < r.n).slice(0, 2);
     const strong = subRows.slice().sort((a, b) => b.c / b.n - a.c / a.n || b.n - a.n)[0];
     let coach: string;
-    if (tc === TOTAL) coach = "That is a clean sweep. The best next rehearsal is a timed retake on another day.";
+    if (tc === tot) coach = "That is a clean sweep. The best next rehearsal is a timed retake on another day.";
     else if (answeredN === 0) coach = "This run is still blank. Work one section in practice mode, read every explanation, then take the timed exam.";
-    else if (answeredN < 15) coach = "Only a few items have answers, so these percents are too thin to steer a study plan. Finish at least one section, then trust the two lowest categories.";
+    else if (answeredN < 8) coach = "Only a few items have answers, so these percents are too thin to steer a study plan. Finish at least one section, then trust the two lowest categories.";
     else if (weak.length === 0) coach = "That is a clean sweep. The best next rehearsal is a timed retake on another day.";
     else {
       const bits = weak.map((r) => `${r.sub} (${pct(r.c, r.n)})`);
       const list = bits.length === 1 ? bits[0] : `${bits[0]} and ${bits[1]}`;
       coach = `Your strongest area on this run was ${strong.sub} (${pct(strong.c, strong.n)}). Review ${list} next. The buttons below open those missed questions.`;
     }
-    const list = SECS.flatMap((s, si) => s.qs.map((q, i) => ({ q, i, si }))).filter(
+    const list = activeSecs.flatMap((s) => s.qs.map((q, i) => ({ q, i, si: q.sec }))).filter(
       (x) =>
         (fsec === "all" || String(x.si) === fsec) &&
         (fsub === "all" || x.q.sub === fsub) &&
         (filt === "all" || (filt === "wrong" && !isCorrect(x.q, st.ans[x.q.id])) || (filt === "flag" && !!st.flag[x.q.id])),
     );
-    const wrongN = SECS.reduce((n, s) => n + s.qs.filter((q) => !isCorrect(q, st.ans[q.id])).length, 0);
+    const wrongN = activeSecs.reduce((n, s) => n + s.qs.filter((q) => !isCorrect(q, st.ans[q.id])).length, 0);
     const flagN = Object.values(st.flag).filter(Boolean).length;
     const subOptions =
       fsec === "all"
-        ? SECS.flatMap((s) => s.subs.map(([k, v]) => ({ value: k, label: v })))
-        : SECS[Number(fsec)].subs.map(([k, v]) => ({ value: k, label: v }));
+        ? activeSecs.flatMap((s) => s.subs.map(([k, v]) => ({ value: k, label: v })))
+        : (SECS[Number(fsec)] ?? sec).subs.map(([k, v]) => ({ value: k, label: v }));
     body = (
       <div data-testid="score-report">
         <section className="card">
           <h2>Score report</h2>
           <p>
-            {"You answered " + tc + " of " + TOTAL + " questions correctly (" + pct(tc, TOTAL) + "). Approximate ATI academic preparedness level: " + level(op) + "."}
+            {"You answered " + tc + " of " + tot + " questions correctly (" + pct(tc, tot) + "). Approximate ATI academic preparedness level: " + prepLevel(op) + "."}
           </p>
           <Metrics
             metrics={[
-              { value: pct(tc, TOTAL), label: "Overall", detail: level(op) },
+              { value: pct(tc, tot), label: "Overall", detail: prepLevel(op) },
               ...rs.map((r) => ({ value: pct(r.c, r.n), label: r.s.name, detail: r.c + " of " + r.n + " correct" })),
             ]}
           />
           <div className="coach">
             <p>{coach}</p>
-            {weak.length > 0 && answeredN >= 15 && tc !== TOTAL ? (
+            {weak.length > 0 && answeredN >= 8 && tc !== tot ? (
               <div className="actions">
                 {weak.map((r) => (
                   <button
@@ -584,22 +591,15 @@ export function Exam() {
           {timed ? (
             <DataTable
               columns={["Section", "Correct", "Percent", "Time used"]}
-              rows={rs.map((r, i) => [r.s.name, r.c + " / " + r.n, pct(r.c, r.n), mmss(st.used[i] || 0) + " of " + r.s.min + ":00"])}
+              rows={rs.map((r) => [r.s.name, r.c + " / " + r.n, pct(r.c, r.n), mmss(st.used[r.s.qs[0]?.sec ?? 0] || 0) + " of " + r.s.min + ":00"])}
             />
           ) : null}
           <div className="actions">
-            <button
-              type="button"
-              className="btn primary"
-              onClick={() => {
-                setFilt("all");
-                setFsec("all");
-                setFsub("all");
-                setSt({ ...freshSt(false), phase: "start" });
-              }}
-            >
-              Retake timed exam
-            </button>
+            {st.track === "level" && st.scope === "full" ? (
+              <button type="button" className="btn primary" onClick={() => setCelebrate(st.level)}>
+                Replay bouquet
+              </button>
+            ) : null}
             <button
               type="button"
               className="btn"
@@ -607,10 +607,11 @@ export function Exam() {
                 setFilt("all");
                 setFsec("all");
                 setFsub("all");
-                setSt({ ...freshSt(true), phase: "start" });
+                setCelebrate(null);
+                setSt({ ...freshSt(st.practice), phase: "start" });
               }}
             >
-              Retake in practice mode
+              Back to levels
             </button>
           </div>
         </section>
@@ -624,7 +625,7 @@ export function Exam() {
           <div className="seg" role="radiogroup" aria-label="Review filter">
             {(
               [
-                ["all", "All", TOTAL],
+                ["all", "All", tot],
                 ["wrong", "Missed", wrongN],
                 ["flag", "Flagged", flagN],
               ] as const
@@ -678,7 +679,7 @@ export function Exam() {
                 {x.q.p ? <p className="muted">{"Passage: " + P[x.q.p].title}</p> : null}
                 <p className="stem small">{x.q.q}</p>
                 {x.q.t === "mc" || x.q.t === "ms" ? (
-                  <p className="muted choices">{DISP[x.q.id].map((oi, di) => L[di] + ". " + x.q.o[oi]).join("   ")}</p>
+                  <p className="muted choices">{(DISP[x.q.id] ?? []).map((oi, di) => L[di] + ". " + x.q.o[oi]).join("   ")}</p>
                 ) : null}
                 <p>{"Your answer: " + ansText(x.q, st.ans[x.q.id])}</p>
                 <p>{"Correct answer: " + keyText(x.q)}</p>
@@ -718,6 +719,7 @@ export function Exam() {
           </div>
         </div>
       ) : null}
+      {celebrate ? <Celebrate level={celebrate} replay={st.phase !== "results"} onClose={() => setCelebrate(null)} /> : null}
     </>
   );
 }

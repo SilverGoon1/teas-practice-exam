@@ -1,8 +1,12 @@
 # ATI TEAS 7 Practice Exam
 
-An unofficial, original 170-question practice test in the TEAS 7 format. It is not affiliated with ATI, and it does not use ATI's questions.
+An unofficial practice test in the TEAS 7 format. It is not affiliated with ATI, and it does not use ATI's questions.
 
-Reading 45 questions / 55 minutes, Mathematics 38 / 57 (with an on-screen calculator), an optional 10-minute break, Science 50 / 60, English & Language Usage 37 / 37. Practice mode turns the timers off and shows the explanation after each question. Progress is saved in this browser.
+The home screen offers five difficulty levels, from Foundations through Grandmaster. Each level covers Reading, Mathematics, Science, and English & Language Usage. You can take a level as a full exam or practice one section. The original 170-question classic exam is still available.
+
+Practice / gamified mode turns the timers off, shows the explanation after each question, and tracks XP, rank, and streaks in this browser. Completing a level's full exam unlocks a floral bouquet.
+
+Reading, Mathematics (with an on-screen calculator), an optional 10-minute break, Science, then English & Language Usage. Progress is saved in this browser.
 
 ## Run it
 

@@ -1,16 +1,6 @@
-export type Kind = "mc" | "ms" | "fill" | "ord" | "hot";
-export type Tb = { h: string[]; r: string[][] };
-export type Grid = { cols: number; cells: string[]; note?: string };
-type X = { p?: string; tb?: Tb; u?: string };
-type RawQ = { t: Kind; sub: string; q: string; o: string[]; a: number[]; n?: number; u?: string; e: string; p?: string; tb?: Tb; g?: Grid };
-export type Q = RawQ & { id: string; sec: number };
-export type Psg = { title: string; text: string; tb?: Tb; ch?: [string, number][] };
+import { F, H, M, O, S, buildDisp, mk, type Psg, type RawQ, type Sec } from "./model";
 
-const M = (sub: string, q: string, o: string[], e: string, x: X = {}): RawQ => ({ t: "mc", sub, q, o, a: [0], e, ...x });
-const S = (sub: string, q: string, o: string[], a: number[], e: string, x: X = {}): RawQ => ({ t: "ms", sub, q, o, a, e, ...x });
-const F = (sub: string, q: string, n: number, e: string, x: X = {}): RawQ => ({ t: "fill", sub, q, o: [], a: [], n, e, ...x });
-const O = (sub: string, q: string, o: string[], e: string, x: X = {}): RawQ => ({ t: "ord", sub, q, o, a: [], e, ...x });
-const H = (sub: string, q: string, g: Grid, a: number, e: string, x: X = {}): RawQ => ({ t: "hot", sub, q, o: g.cells, a: [a], g, e, ...x });
+export type { Grid, Kind, Psg, Q, RawQ, Sec, Tb } from "./model";
 
 export const P: Record<string, Psg> = {
   hand: { title: "Clean Hands, Saved Lives", text: "In the mid-1800s, Hungarian physician Ignaz Semmelweis noticed that women who gave birth in one ward of a Vienna hospital died of fever far more often than women in a second ward. The first ward was staffed by doctors who often came directly from performing autopsies; the second was staffed by midwives who did not. Semmelweis required doctors to wash their hands in a chlorinated lime solution before examining patients, and deaths in the first ward dropped sharply. Many of his colleagues, however, rejected the idea that their own hands could carry disease, and his practice was not widely adopted during his lifetime.|Today, hand hygiene is considered the single most important way to prevent infections in health care settings. Alcohol-based hand rubs kill many germs in about 20 seconds and are convenient at the bedside. However, soap and water remain necessary when hands are visibly soiled or after caring for a patient with certain infections, such as Clostridioides difficile, whose spores are not reliably destroyed by alcohol." },
@@ -208,34 +198,16 @@ const EN: RawQ[] = [
   S("VO", "Select ALL of the words that contain a prefix meaning “not” or “opposite of.”", ["unusual", "impatient", "preview", "disagree", "reheat"], [0, 1, 3], "Un-, im-, and dis- mean not or opposite of. Pre- means before, and re- means again."),
 ];
 
-const mk = (sec: number, raw: RawQ[]): Q[] => raw.map((r: RawQ, i: number) => ({ ...r, id: sec + "-" + i, sec }));
-export type Sec = { name: string; min: number; qs: Q[]; subs: [string, string][]; note: string };
 export const SECS: Sec[] = [
-  { name: "Reading", min: 55, qs: mk(0, RD), subs: [["K", "Key Ideas & Details"], ["C", "Craft & Structure"], ["I", "Integration of Knowledge & Ideas"]], note: "Passages, directions, charts, tables, and a floor plan." },
-  { name: "Mathematics", min: 57, qs: mk(1, MA), subs: [["NA", "Numbers & Algebra"], ["MD", "Measurement & Data"]], note: "An on-screen four-function calculator is available in this section." },
-  { name: "Science", min: 60, qs: mk(2, SC), subs: [["AP", "Human Anatomy & Physiology"], ["BIO", "Biology"], ["CHEM", "Chemistry"], ["SR", "Scientific Reasoning"]], note: "Anatomy & physiology is the largest share, followed by biology, chemistry, and scientific reasoning." },
-  { name: "English & Language Usage", min: 37, qs: mk(3, EN), subs: [["CSE", "Conventions of Standard English"], ["KL", "Knowledge of Language"], ["VO", "Using Language & Vocabulary"]], note: "Grammar, punctuation, spelling, sentence structure, and vocabulary." },
+  { name: "Reading", min: 55, qs: mk("", 0, RD), subs: [["K", "Key Ideas & Details"], ["C", "Craft & Structure"], ["I", "Integration of Knowledge & Ideas"]], note: "Passages, directions, charts, tables, and a floor plan." },
+  { name: "Mathematics", min: 57, qs: mk("", 1, MA), subs: [["NA", "Numbers & Algebra"], ["MD", "Measurement & Data"]], note: "An on-screen four-function calculator is available in this section." },
+  { name: "Science", min: 60, qs: mk("", 2, SC), subs: [["AP", "Human Anatomy & Physiology"], ["BIO", "Biology"], ["CHEM", "Chemistry"], ["SR", "Scientific Reasoning"]], note: "Anatomy & physiology is the largest share, followed by biology, chemistry, and scientific reasoning." },
+  { name: "English & Language Usage", min: 37, qs: mk("", 3, EN), subs: [["CSE", "Conventions of Standard English"], ["KL", "Knowledge of Language"], ["VO", "Using Language & Vocabulary"]], note: "Grammar, punctuation, spelling, sentence structure, and vocabulary." },
 ];
 export const SUBN: Record<string, string> = {};
 SECS.forEach((s: Sec) => s.subs.forEach(([k, v]: [string, string]) => { SUBN[k] = v; }));
 export const TOTAL = SECS.reduce((n: number, s: Sec) => n + s.qs.length, 0);
 
-function rng(seed: number): () => number {
-  let s = seed;
-  return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
-function shuf<T>(arr: T[], r: () => number): T[] { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 export const DISP: Record<string, number[]> = {};
-SECS.forEach((s: Sec, si: number) => {
-  const r = rng(4021 + si * 7919);
-  const mcs = s.qs.filter((q: Q) => q.t === "mc");
-  const pos = shuf(mcs.map((_: Q, i: number) => i % 4), r);
-  let k = 0;
-  s.qs.forEach((q: Q) => {
-    if (q.t === "mc") { const d = shuf([1, 2, 3], r); d.splice(pos[k++], 0, 0); DISP[q.id] = d; }
-    else if (q.t === "ms") DISP[q.id] = shuf(q.o.map((_: string, i: number) => i), r);
-    else if (q.t === "ord") { let p = shuf(q.o.map((_: string, i: number) => i), r); if (p.every((v: number, i: number) => v === i)) p = p.slice().reverse(); DISP[q.id] = p; }
-    else DISP[q.id] = q.o.map((_: string, i: number) => i);
-  });
-});
+buildDisp(SECS, 4021, DISP);
 

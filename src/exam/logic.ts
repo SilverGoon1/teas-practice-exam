@@ -1,33 +1,68 @@
-import { DISP, SECS, type Q } from "./content";
+import { CLASSIC, isLevelId, levelById, type LevelId } from "./levels";
+import { DISP } from "./levels";
+import type { Q, Sec } from "./model";
 
 export type Ans = number | number[] | string;
 export type Phase = "start" | "intro" | "q" | "review" | "break" | "results";
+export type Track = "classic" | "level";
+export type Scope = "full" | "section";
 export type St = {
   phase: Phase;
   practice: boolean;
+  track: Track;
+  level: LevelId;
+  scope: Scope;
   sec: number;
   idx: number;
   ans: Record<string, Ans>;
   flag: Record<string, boolean>;
   chk: Record<string, boolean>;
+  awarded: Record<string, boolean>;
+  tallied: boolean;
   deadline: number;
   used: number[];
 };
 
-export const KEY = "teas7-practice-exam-v1";
+export const KEY = "teas7-practice-exam-v2";
 const PHASES: Phase[] = ["start", "intro", "q", "review", "break", "results"];
+
+export function sectionsOf(s: Pick<St, "track" | "level">): Sec[] {
+  return s.track === "classic" ? CLASSIC.secs : levelById(s.level).secs;
+}
+
+export function examTotal(s: Pick<St, "track" | "level" | "scope" | "sec">): number {
+  const secs = sectionsOf(s);
+  if (s.scope === "section") return secs[s.sec]?.qs.length ?? 0;
+  return secs.reduce((n, sec) => n + sec.qs.length, 0);
+}
 
 export const freshSt = (practice: boolean): St => ({
   phase: "start",
   practice,
+  track: "level",
+  level: 1,
+  scope: "full",
   sec: 0,
   idx: 0,
   ans: {},
   flag: {},
   chk: {},
+  awarded: {},
+  tallied: false,
   deadline: 0,
   used: [0, 0, 0, 0],
 });
+
+export function startExam(practice: boolean, track: Track, level: LevelId, scope: Scope, sec = 0): St {
+  return {
+    ...freshSt(practice),
+    phase: "intro",
+    track,
+    level,
+    scope,
+    sec: scope === "section" ? sec : 0,
+  };
+}
 
 export function load(): St {
   try {
@@ -37,17 +72,26 @@ export function load(): St {
     const v = JSON.parse(raw) as Partial<St>;
     if (!v || typeof v.phase !== "string" || !PHASES.includes(v.phase as Phase)) return freshSt(false);
     if (!v.ans || typeof v.ans !== "object" || Array.isArray(v.ans) || !Array.isArray(v.used)) return freshSt(false);
-    const sec = typeof v.sec === "number" && v.sec >= 0 && v.sec < SECS.length ? Math.floor(v.sec) : 0;
-    const maxIdx = Math.max(0, SECS[sec].qs.length - 1);
+    const track: Track = v.track === "classic" ? "classic" : "level";
+    const level: LevelId = typeof v.level === "number" && isLevelId(v.level) ? v.level : 1;
+    const scope: Scope = v.scope === "section" ? "section" : "full";
+    const secs = sectionsOf({ track, level });
+    const sec = typeof v.sec === "number" && v.sec >= 0 && v.sec < secs.length ? Math.floor(v.sec) : 0;
+    const maxIdx = Math.max(0, secs[sec].qs.length - 1);
     const idx = typeof v.idx === "number" ? Math.min(maxIdx, Math.max(0, Math.floor(v.idx))) : 0;
     return {
       phase: v.phase as Phase,
       practice: !!v.practice,
+      track,
+      level,
+      scope,
       sec,
       idx,
       ans: v.ans,
       flag: v.flag && typeof v.flag === "object" ? v.flag : {},
       chk: v.chk && typeof v.chk === "object" ? v.chk : {},
+      awarded: v.awarded && typeof v.awarded === "object" ? v.awarded : {},
+      tallied: !!v.tallied,
       deadline: typeof v.deadline === "number" ? v.deadline : 0,
       used: [0, 1, 2, 3].map((i) => (typeof v.used?.[i] === "number" ? v.used[i] : 0)),
     };
@@ -112,7 +156,7 @@ export function ansText(q: Q, a: Ans | undefined): string {
 }
 
 export function keyText(q: Q): string {
-  const d = DISP[q.id];
+  const d = DISP[q.id] ?? q.o.map((_, i) => i);
   if (q.t === "mc") return L[d.indexOf(0)] + ". " + q.o[0];
   if (q.t === "hot") return q.o[q.a[0]];
   if (q.t === "ms") {
@@ -139,15 +183,25 @@ export const pct = (c: number, n: number): string => (n ? Math.round((1000 * c) 
 
 export function submitSection(s: St, now = Date.now()): St {
   if (s.phase !== "q" && s.phase !== "review") return s;
+  const secs = sectionsOf(s);
   const used = s.used.slice();
-  const lim = SECS[s.sec].min * 60;
+  const lim = secs[s.sec].min * 60;
   used[s.sec] = Math.max(0, Math.min(lim, lim - Math.round((s.deadline - now) / 1000)));
+  if (s.scope === "section") return { ...s, used, phase: "results" };
   if (s.sec === 1) return { ...s, used, phase: "break", deadline: now + 600000 };
-  if (s.sec < 3) return { ...s, used, phase: "intro", sec: s.sec + 1, idx: 0 };
+  if (s.sec < secs.length - 1) return { ...s, used, phase: "intro", sec: s.sec + 1, idx: 0 };
   return { ...s, used, phase: "results" };
 }
 
 export function endBreak(s: St): St {
   if (s.phase !== "break") return s;
   return { ...s, phase: "intro", sec: 2, idx: 0 };
+}
+
+export function scoreExam(s: St): { correct: number; total: number; pct: number } {
+  const secs = sectionsOf(s);
+  const qs = s.scope === "section" ? secs[s.sec].qs : secs.flatMap((sec) => sec.qs);
+  const correct = qs.filter((q) => isCorrect(q, s.ans[q.id])).length;
+  const total = qs.length;
+  return { correct, total, pct: total ? (100 * correct) / total : 0 };
 }
