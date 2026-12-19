@@ -95,7 +95,7 @@ export function VoucherShop({
                           if (card) {
                             setNotice(null);
                             setOpenCard(card);
-                          } else setNotice("Need " + need + " more pts");
+                          } else setNotice(need > 0 ? "Need " + need + " more pts" : "Could not redeem this voucher. Try again.");
                         }}
                       >
                         Redeem

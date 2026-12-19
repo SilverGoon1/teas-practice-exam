@@ -63,6 +63,10 @@ const RANKS: Rank[] = [
 const emptyLevel = (): LevelRecord => ({ completed: false, bestPct: 0, stars: 0, attempts: 0, bouquet: false });
 const emptyAwarded = (): Record<LevelId, boolean> => ({ 1: false, 2: false, 3: false, 4: false, 5: false });
 
+function asFinite(v: unknown, fallback: number): number {
+  return typeof v === "number" && Number.isFinite(v) ? v : fallback;
+}
+
 export function freshProgress(): Progress {
   return {
     xp: 0,
@@ -81,9 +85,9 @@ function asLevel(v: unknown): LevelRecord {
   const r = v && typeof v === "object" ? (v as Partial<LevelRecord>) : {};
   return {
     completed: !!r.completed,
-    bestPct: typeof r.bestPct === "number" ? Math.max(0, Math.min(100, r.bestPct)) : 0,
-    stars: typeof r.stars === "number" ? Math.max(0, Math.min(3, Math.floor(r.stars))) : 0,
-    attempts: typeof r.attempts === "number" ? Math.max(0, Math.floor(r.attempts)) : 0,
+    bestPct: typeof r.bestPct === "number" && Number.isFinite(r.bestPct) ? Math.max(0, Math.min(100, r.bestPct)) : 0,
+    stars: typeof r.stars === "number" && Number.isFinite(r.stars) ? Math.max(0, Math.min(3, Math.floor(r.stars))) : 0,
+    attempts: typeof r.attempts === "number" && Number.isFinite(r.attempts) ? Math.max(0, Math.floor(r.attempts)) : 0,
     bouquet: !!r.bouquet,
   };
 }
@@ -106,7 +110,7 @@ function asVoucher(v: unknown): RedeemedVoucher | null {
     id: typeof r.id === "string" ? r.id : r.code,
     voucherId: r.voucherId,
     item: r.item,
-    cost: typeof r.cost === "number" ? Math.max(0, Math.floor(r.cost)) : 0,
+    cost: typeof r.cost === "number" && Number.isFinite(r.cost) ? Math.max(0, Math.floor(r.cost)) : 0,
     date: r.date,
     code: r.code,
   };
@@ -128,13 +132,13 @@ export function loadProgress(): Progress {
     const pointsAwarded = asAwarded(v.pointsAwarded, levels);
     const earned = ([1, 2, 3, 4, 5] as LevelId[]).reduce((n, id) => n + (pointsAwarded[id] ? LEVEL_POINTS[id] : 0), 0);
     const spent = Array.isArray(v.vouchers) ? v.vouchers.reduce((n, item) => n + (asVoucher(item)?.cost ?? 0), 0) : 0;
-    const storedPoints = typeof v.points === "number" ? Math.max(0, Math.floor(v.points)) : earned - spent;
+    const storedPoints = typeof v.points === "number" && Number.isFinite(v.points) ? Math.max(0, Math.floor(v.points)) : earned - spent;
     return {
-      xp: typeof v.xp === "number" ? Math.max(0, Math.floor(v.xp)) : 0,
-      streak: typeof v.streak === "number" ? Math.max(0, Math.floor(v.streak)) : 0,
-      bestStreak: typeof v.bestStreak === "number" ? Math.max(0, Math.floor(v.bestStreak)) : 0,
-      answered: typeof v.answered === "number" ? Math.max(0, Math.floor(v.answered)) : 0,
-      correct: typeof v.correct === "number" ? Math.max(0, Math.floor(v.correct)) : 0,
+      xp: Math.max(0, Math.floor(asFinite(v.xp, 0))),
+      streak: Math.max(0, Math.floor(asFinite(v.streak, 0))),
+      bestStreak: Math.max(0, Math.floor(asFinite(v.bestStreak, 0))),
+      answered: Math.max(0, Math.floor(asFinite(v.answered, 0))),
+      correct: Math.max(0, Math.floor(asFinite(v.correct, 0))),
       points: storedPoints,
       pointsAwarded,
       vouchers: Array.isArray(v.vouchers) ? v.vouchers.map(asVoucher).filter((item): item is RedeemedVoucher => !!item) : [],
@@ -242,12 +246,23 @@ function voucherCode(id: VoucherId): string {
   return "SARAH-" + tag + "-" + n;
 }
 
+function uniqueVoucherId(offerId: VoucherId, now: Date, existing: RedeemedVoucher[]): string {
+  const stamp = now.getTime();
+  let id = offerId + "-" + stamp + "-" + Math.random().toString(36).slice(2, 8);
+  let n = 0;
+  while (existing.some((v) => v.id === id)) {
+    n += 1;
+    id = offerId + "-" + stamp + "-" + n + "-" + Math.random().toString(36).slice(2, 8);
+  }
+  return id;
+}
+
 export function redeemVoucher(p: Progress, id: VoucherId, now = new Date()): { progress: Progress; ok: boolean; needed: number } {
   const offer = voucherById(id);
   const needed = pointsNeeded(p, offer.cost);
   if (needed > 0) return { progress: p, ok: false, needed };
   const redeemed: RedeemedVoucher = {
-    id: offer.id + "-" + now.getTime(),
+    id: uniqueVoucherId(offer.id, now, p.vouchers),
     voucherId: offer.id,
     item: offer.name,
     cost: offer.cost,

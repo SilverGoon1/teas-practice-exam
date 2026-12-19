@@ -40,7 +40,7 @@ describe("congratulations pop-ups", () => {
   it("shows Congratulations, Sarah! and a unique bouquet for every level", () => {
     ([1, 2, 3, 4, 5] as LevelId[]).forEach((level) => {
       const gained = { 1: 25, 2: 50, 3: 75, 4: 100, 5: 125 }[level];
-      const { unmount } = render(<Celebrate level={level} points={gained} onClose={() => undefined} />);
+      const { unmount } = render(<Celebrate level={level} points={gained} pointsEarned={gained} onClose={() => undefined} />);
       expect(screen.getByTestId("celebrate-modal").getAttribute("data-level")).toBe(String(level));
       expect(screen.getByRole("heading", { name: "Congratulations, Sarah!" })).toBeTruthy();
       expect(screen.getByTestId("celebrate-points").textContent).toBe("+" + gained + " pts");
@@ -53,12 +53,20 @@ describe("congratulations pop-ups", () => {
     const names = Object.values(CELEBRATIONS).map((c) => c.bouquetName);
     expect(new Set(names).size).toBe(5);
   });
+
+  it("hides the +pts badge when no new points were earned and still shows the balance", () => {
+    render(<Celebrate level={5} points={375} pointsEarned={0} replay onClose={() => undefined} />);
+    expect(screen.getByTestId("celebrate-points").textContent).toBe("Already earned");
+    expect(screen.getByTestId("celebrate-points").textContent).not.toContain("+");
+    expect(screen.getByTestId("celebrate-balance").textContent).toBe("Balance 375 pts");
+  });
 });
 
 describe("Duolingo start path", () => {
   it("shows a sequential path, keeps Level 1 active, and hides every reward spoiler", () => {
     renderHome();
     expect(screen.getByTestId("level-selector")).toBeTruthy();
+    expect(screen.getByTestId("trail-scene")).toBeTruthy();
     expect(screen.getByTestId("progress-hud")).toBeTruthy();
     expect(screen.getByTestId("start-cta").textContent).toBe("Start Level 1");
     expect(screen.getByTestId("start-callout").textContent).toBe("START");
@@ -99,6 +107,15 @@ describe("Duolingo start path", () => {
     renderHome(freshProgress(), { track: "level", level: 1 });
     expect(screen.getByTestId("start-callout").textContent).toBe("RESUME");
     expect(screen.getByTestId("start-cta").textContent).toBe("Resume Level 1");
+  });
+
+  it("closes the reset confirmation with Escape", () => {
+    renderHome();
+    fireEvent.click(screen.getByTestId("settings-btn"));
+    fireEvent.click(screen.getByTestId("reset-progress-btn"));
+    expect(screen.getByTestId("reset-confirm")).toBeTruthy();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId("reset-confirm")).toBeNull();
   });
 
   it("keeps settings, themes, and the classic exam reachable", () => {

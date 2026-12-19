@@ -48,7 +48,7 @@ export const L2: RawQ[][] = [
     F("MD", "A child weighs 18.2 kg. What is the weight in pounds? (1 kg = 2.2 lb)", 40.04, "18.2 × 2.2 = 40.04 lb.", { u: "lb" }),
     M("MD", "A solution order is 1.5 L. How many milliliters is this?", ["1,500 mL", "150 mL", "15,000 mL", "15 mL"], "1 L = 1,000 mL, so 1.5 × 1,000 = 1,500 mL."),
     M("NA", "Solve for x: 3(x + 4) = 2x + 18", ["x = 6", "x = 2", "x = 14", "x = −6"], "3x + 12 = 2x + 18 → x = 6."),
-    M("NA", "Which value of x satisfies 4x − 5 ≤ 11?", ["x ≤ 4", "x ≥ 4", "x ≤ 1.5", "x ≥ 1.5"], "4x ≤ 16, so x ≤ 4."),
+    M("NA", "Which solution set satisfies 4x − 5 ≤ 11?", ["x ≤ 4", "x ≥ 4", "x ≤ 1.5", "x ≥ 1.5"], "4x ≤ 16, so x ≤ 4."),
     M("MD", "A right triangle has legs of 5 cm and 12 cm. What is the length of the hypotenuse?", ["13 cm", "17 cm", "8.5 cm", "60 cm"], "√(25 + 144) = √169 = 13 cm."),
     M("MD", "What is the mean of 6, 8, 8, 10, and 13?", ["9", "8", "10", "45"], "Sum = 45. 45 ÷ 5 = 9."),
     M("NA", "A $64 textbook is discounted 15%, then 6% tax is added to the sale price. What is the total?", ["$57.66", "$54.40", "$67.84", "$49.00"], "Sale price: 64 × 0.85 = 54.40. With tax: 54.40 × 1.06 = 57.664, which rounds to $57.66."),
