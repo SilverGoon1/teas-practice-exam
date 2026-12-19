@@ -1,22 +1,22 @@
 import { useEffect } from "react";
 import { Bouquet } from "./Bouquet";
 import { celebrationFor } from "../exam/celebrate";
-import { LEVEL_POINTS } from "../exam/progress";
 import type { LevelId } from "../exam/levels";
 
 export function Celebrate({
   level,
   points,
+  pointsEarned,
   onClose,
   replay = false,
 }: {
   level: LevelId;
   points: number;
+  pointsEarned: number;
   onClose: () => void;
   replay?: boolean;
 }) {
   const c = celebrationFor(level);
-  const gained = LEVEL_POINTS[level];
   const petals = level === 1 ? 8 : level === 2 ? 14 : level === 3 ? 20 : level === 4 ? 28 : 40;
 
   useEffect(() => {
@@ -58,9 +58,15 @@ export function Celebrate({
           {level >= 5 ? <div className="gm-badge">Grandmaster</div> : null}
           <p className="celebrate-kicker">{c.kicker}</p>
           <h2 id="celebrate-title">{c.title}</h2>
-          <p className="points-burst" data-testid="celebrate-points">
-            +{gained} pts
-          </p>
+          {pointsEarned > 0 ? (
+            <p className="points-burst" data-testid="celebrate-points">
+              +{pointsEarned} pts
+            </p>
+          ) : (
+            <p className="points-already" data-testid="celebrate-points">
+              Already earned
+            </p>
+          )}
           <p className="points-total" data-testid="celebrate-balance">
             Balance {points} pts
           </p>

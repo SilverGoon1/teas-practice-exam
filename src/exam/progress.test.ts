@@ -172,6 +172,43 @@ describe("level points and voucher redemption", () => {
     expect(denied.progress.vouchers).toHaveLength(0);
   });
 
+  it("rejects non-finite persisted numbers and keeps voucher ids unique in the same millisecond", () => {
+    installStorage({
+      [PROGRESS_KEY]: JSON.stringify({
+        xp: Number.NaN,
+        streak: Number.POSITIVE_INFINITY,
+        bestStreak: Number.NEGATIVE_INFINITY,
+        answered: Number.NaN,
+        correct: Number.POSITIVE_INFINITY,
+        points: Number.NaN,
+        levels: { 1: { completed: true, bestPct: Number.NaN, stars: Number.POSITIVE_INFINITY, attempts: Number.NaN, bouquet: true } },
+        vouchers: [{ id: "candy-1", voucherId: "candy", item: "Bag of Candy", cost: Number.NaN, date: "Dec 19, 2026", code: "SARAH-CANDY-TEST" }],
+      }),
+    });
+    const loaded = loadProgress();
+    expect(loaded.xp).toBe(0);
+    expect(loaded.streak).toBe(0);
+    expect(loaded.bestStreak).toBe(0);
+    expect(loaded.answered).toBe(0);
+    expect(loaded.correct).toBe(0);
+    expect(Number.isFinite(loaded.points)).toBe(true);
+    expect(loaded.levels[1].bestPct).toBe(0);
+    expect(loaded.levels[1].stars).toBe(0);
+    expect(loaded.levels[1].attempts).toBe(0);
+    expect(loaded.vouchers[0].cost).toBe(0);
+
+    let p = freshProgress();
+    ([1, 2, 3, 4, 5] as const).forEach((level) => {
+      p = completeLevel(p, level, 80, true);
+    });
+    const now = new Date("2026-12-19T12:00:00.000Z");
+    const first = redeemVoucher(p, "candy", now);
+    const second = redeemVoucher(first.progress, "candy", now);
+    expect(first.ok).toBe(true);
+    expect(second.ok).toBe(true);
+    expect(first.progress.vouchers[0].id).not.toBe(second.progress.vouchers[1].id);
+  });
+
   it("persists points and redeemed vouchers in localStorage", () => {
     installStorage();
     let p = completeLevel(freshProgress(), 1, 80, true);

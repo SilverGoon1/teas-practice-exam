@@ -1,6 +1,26 @@
 import { useEffect, useState } from "react";
 
-const KEYS = ["C", "⌫", "±", "√", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "0", ".", "%", "="];
+const KEYS = ["C", "⌫", "±", "√", "7", "8", "9", "÷", "4", "5", "6", "×", "1", "2", "3", "−", "0", ".", "%", "+", "="];
+
+const KEY_LABELS: Record<string, string> = {
+  C: "Clear",
+  "⌫": "Backspace",
+  "±": "Toggle sign",
+  "√": "Square root",
+  "÷": "Divide",
+  "×": "Multiply",
+  "−": "Subtract",
+  "+": "Add",
+  "%": "Percent",
+  "=": "Equals",
+  ".": "Decimal point",
+};
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
+}
 
 export function Calculator() {
   const [d, setD] = useState("0");
@@ -70,6 +90,7 @@ export function Calculator() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (isEditableTarget(e.target)) return;
       const map: Record<string, string> = {
         Enter: "=",
         Escape: "C",
@@ -97,7 +118,13 @@ export function Calculator() {
       </div>
       <div className="calc-keys">
         {KEYS.map((k) => (
-          <button key={k} type="button" className={"÷×−+=".includes(k) ? "op" : undefined} onClick={() => press(k)}>
+          <button
+            key={k}
+            type="button"
+            className={[ "÷×−+=".includes(k) ? "op" : "", k === "=" ? "eq" : "" ].filter(Boolean).join(" ") || undefined}
+            aria-label={KEY_LABELS[k]}
+            onClick={() => press(k)}
+          >
             {k}
           </button>
         ))}

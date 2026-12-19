@@ -666,6 +666,8 @@ tbody tr:nth-child(even) { background: color-mix(in srgb, var(--fill) 65%, trans
 
 .calc-keys button.op { background: var(--fill); }
 
+.calc-keys button.eq { grid-column: 1 / -1; }
+
 .dock {
   position: fixed;
   left: 0;
@@ -824,6 +826,13 @@ tbody tr:nth-child(even) { background: color-mix(in srgb, var(--fill) 65%, trans
   letter-spacing: 0.01em;
 }
 
+.points-already {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
 .points-total {
   margin: 0 0 8px;
   color: var(--muted);
@@ -919,7 +928,109 @@ body:has(.start-shell) {
   padding: 0;
 }
 
+:root,
+[data-theme="harbor"] {
+  --scene-sky-top: #7ea0c9;
+  --scene-sky-mid: #f0b39a;
+  --scene-sky-low: #f3c98a;
+  --scene-horizon: #f6ddb0;
+  --scene-sun: #ffd27a;
+  --scene-sun-core: #fff1c2;
+  --scene-cloud: #fff6ee;
+  --scene-hill-far: #8eae86;
+  --scene-hill-mid: #6f9a6c;
+  --scene-hill-near: #4f8458;
+  --scene-meadow: #3f734c;
+  --scene-trail: #e2c08a;
+  --scene-trail-far: #f0d7a6;
+  --scene-trail-edge: #c9a36a;
+  --scene-stem: #3d6b45;
+  --scene-grass: #2f5d3a;
+  --scene-bloom-a: #f4d7ea;
+  --scene-bloom-b: #f7c9a4;
+  --scene-bloom-c: #f0c14a;
+  --scene-bloom-d: #d7c4f0;
+  --scene-glass: color-mix(in srgb, #fff8f1 72%, transparent);
+  --scene-ink: #1a2a38;
+}
+
+[data-theme="library"] {
+  --scene-sky-top: #c9a07a;
+  --scene-sky-mid: #e8a888;
+  --scene-sky-low: #f0c48a;
+  --scene-horizon: #f3ddb4;
+  --scene-sun: #f0c070;
+  --scene-sun-core: #ffe7b0;
+  --scene-cloud: #fff6ea;
+  --scene-hill-far: #9aaa72;
+  --scene-hill-mid: #7d945c;
+  --scene-hill-near: #5f7a48;
+  --scene-meadow: #4d6840;
+  --scene-trail: #d8b07a;
+  --scene-trail-far: #e8c898;
+  --scene-trail-edge: #b88958;
+  --scene-stem: #4a6238;
+  --scene-grass: #3d5530;
+  --scene-bloom-a: #f0d0c4;
+  --scene-bloom-b: #f3c9a0;
+  --scene-bloom-c: #e0b04a;
+  --scene-bloom-d: #e0c8b0;
+  --scene-glass: color-mix(in srgb, #fff8ee 74%, transparent);
+  --scene-ink: #2a241c;
+}
+
+[data-theme="grove"] {
+  --scene-sky-top: #8fb4a4;
+  --scene-sky-mid: #efc0a0;
+  --scene-sky-low: #f0d09a;
+  --scene-horizon: #e7efc8;
+  --scene-sun: #f0cc78;
+  --scene-sun-core: #fff0c4;
+  --scene-cloud: #f7fbf4;
+  --scene-hill-far: #86b08a;
+  --scene-hill-mid: #67986e;
+  --scene-hill-near: #4b8258;
+  --scene-meadow: #3c6d4a;
+  --scene-trail: #dcc492;
+  --scene-trail-far: #ead6a8;
+  --scene-trail-edge: #b89a62;
+  --scene-stem: #355c3e;
+  --scene-grass: #2b4f36;
+  --scene-bloom-a: #f3dce8;
+  --scene-bloom-b: #f6d0ae;
+  --scene-bloom-c: #e8bc52;
+  --scene-bloom-d: #d4c8ea;
+  --scene-glass: color-mix(in srgb, #f7fbf4 74%, transparent);
+  --scene-ink: #1e2b24;
+}
+
+[data-theme="lamp"] {
+  --scene-sky-top: #1a1630;
+  --scene-sky-mid: #4a2d4a;
+  --scene-sky-low: #8a4a48;
+  --scene-horizon: #c47858;
+  --scene-sun: #e09058;
+  --scene-sun-core: #f0c090;
+  --scene-cloud: #6a5470;
+  --scene-hill-far: #2c3d38;
+  --scene-hill-mid: #243830;
+  --scene-hill-near: #1c2e28;
+  --scene-meadow: #16241f;
+  --scene-trail: #8a6a48;
+  --scene-trail-far: #a78458;
+  --scene-trail-edge: #5c4630;
+  --scene-stem: #2a4a38;
+  --scene-grass: #234034;
+  --scene-bloom-a: #c9a0b8;
+  --scene-bloom-b: #d0a888;
+  --scene-bloom-c: #d4a85a;
+  --scene-bloom-d: #9a8ab8;
+  --scene-glass: color-mix(in srgb, #1c232e 72%, transparent);
+  --scene-ink: #f3ead8;
+}
+
 .start-shell {
+  position: relative;
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
@@ -927,10 +1038,41 @@ body:has(.start-shell) {
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   gap: 8px;
   padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
-  background:
-    radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 36%),
-    radial-gradient(circle at 88% 92%, color-mix(in srgb, var(--accent-2) 12%, transparent), transparent 40%),
-    var(--bg);
+  background: var(--scene-horizon);
+  color: var(--scene-ink);
+}
+
+.trail-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.trail-scene-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.trail-cloud { transform-box: fill-box; }
+
+.trail-cloud.c1 { animation: cloud-drift 28s ease-in-out infinite; }
+.trail-cloud.c2 { animation: cloud-drift 36s ease-in-out infinite reverse; }
+.trail-cloud.c3 { animation: cloud-drift 32s ease-in-out infinite; }
+
+@keyframes cloud-drift {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(28px); }
+}
+
+.start-top,
+.path-meter,
+.path-stage,
+.start-dock {
+  position: relative;
+  z-index: 1;
 }
 
 .start-top {
@@ -939,6 +1081,12 @@ body:has(.start-shell) {
   justify-content: flex-start;
   gap: 8px;
   min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 18px;
+  background: var(--scene-glass);
+  border: 1px solid color-mix(in srgb, var(--surface) 55%, transparent);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(12px);
 }
 
 .stat-pills { margin-left: auto; }
@@ -956,11 +1104,12 @@ body:has(.start-shell) {
   font-size: 1.05rem;
   letter-spacing: 0.01em;
   white-space: nowrap;
+  color: var(--scene-ink);
 }
 
 .start-progress-label {
   margin: 0;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--scene-ink) 72%, var(--muted));
   font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
@@ -980,12 +1129,13 @@ body:has(.start-shell) {
   min-height: 32px;
   padding: 0 9px;
   border-radius: 999px;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
   border: 1px solid var(--border);
   color: var(--accent-2);
   font-size: 0.75rem;
   font-weight: 750;
   white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(22, 50, 79, 0.08);
 }
 
 .rewards-pill { cursor: pointer; }
@@ -1079,8 +1229,9 @@ body:has(.start-shell) {
 .path-meter {
   height: 8px;
   border-radius: 99px;
-  background: color-mix(in srgb, var(--surface) 70%, var(--border));
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
   overflow: hidden;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--surface) 40%, transparent);
 }
 
 .path-meter > span {
@@ -1106,10 +1257,11 @@ body:has(.start-shell) {
 
 .path-curve path {
   fill: none;
-  stroke: color-mix(in srgb, var(--accent) 45%, var(--border-strong));
-  stroke-width: 10;
+  stroke: color-mix(in srgb, var(--scene-trail) 82%, #fff);
+  stroke-width: 14;
   stroke-linecap: round;
   stroke-linejoin: round;
+  filter: drop-shadow(0 2px 0 color-mix(in srgb, var(--scene-trail-edge) 70%, transparent));
 }
 
 .path-list {
@@ -1117,13 +1269,14 @@ body:has(.start-shell) {
   margin: 0;
   padding: 0;
   height: 100%;
-  display: grid;
-  grid-template-rows: repeat(5, minmax(0, 1fr));
+  display: flex;
+  flex-direction: column-reverse;
 }
 
 .path-step {
   position: relative;
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -1211,9 +1364,12 @@ body:has(.start-shell) {
   font-size: 0.72rem;
   font-weight: 700;
   z-index: 1;
-  background: color-mix(in srgb, var(--bg) 88%, var(--surface));
+  background: var(--scene-glass);
   padding: 3px 7px;
   border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--surface) 50%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--scene-ink);
 }
 
 .path-step.slot-4 .node-meta { margin-top: 6px; }
@@ -1259,13 +1415,20 @@ body:has(.start-shell) {
 .start-dock {
   display: grid;
   gap: 6px;
+  padding: 8px 10px;
+  border-radius: 18px;
+  background: var(--scene-glass);
+  border: 1px solid color-mix(in srgb, var(--surface) 55%, transparent);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(12px);
 }
 
 .start-hint {
   margin: 0;
   text-align: center;
-  color: var(--muted);
+  color: var(--scene-ink);
   font-size: 0.78rem;
+  font-weight: 700;
 }
 
 .start-cta {
@@ -1472,7 +1635,7 @@ body:has(.start-shell) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .path-node.current, .start-callout { animation: none; }
+  .path-node.current, .start-callout, .trail-cloud { animation: none; }
 }
 
 @media (max-width: 420px) {

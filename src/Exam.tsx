@@ -27,7 +27,7 @@ import {
   type Ans,
   type St,
 } from "./exam/logic";
-import { applyAnswer, completeLevel, freshProgress, isLevelUnlocked, loadProgress, passedLevel, rankFor, redeemVoucher, saveProgress, type Progress } from "./exam/progress";
+import { applyAnswer, completeLevel, freshProgress, isLevelUnlocked, LEVEL_POINTS, loadProgress, passedLevel, rankFor, redeemVoucher, saveProgress, type Progress } from "./exam/progress";
 
 const HINT: Record<Kind, string> = {
   mc: "Select one answer.",
@@ -93,6 +93,7 @@ export function Exam() {
   const [fsec, setFsec] = useState("all");
   const [fsub, setFsub] = useState("all");
   const [celebrate, setCelebrate] = useState<LevelId | null>(null);
+  const [celebrateGain, setCelebrateGain] = useState(0);
   const [combo, setCombo] = useState<string | null>(null);
   const [confirmExit, setConfirmExit] = useState(false);
   const tallyLock = useRef(false);
@@ -138,6 +139,15 @@ export function Exam() {
   }, [st.idx, st.phase, st.sec]);
 
   useEffect(() => {
+    if (!confirmExit) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setConfirmExit(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [confirmExit]);
+
+  useEffect(() => {
     if (st.phase !== "results") {
       tallyLock.current = false;
       return;
@@ -152,7 +162,10 @@ export function Exam() {
       if (st.track === "level") next = completeLevel(next, st.level, scored.pct, st.scope === "full");
       return next;
     });
-    if (st.track === "level" && st.scope === "full" && passedLevel(scored.pct)) setCelebrate(st.level);
+    if (st.track === "level" && st.scope === "full" && passedLevel(scored.pct)) {
+      setCelebrate(st.level);
+      setCelebrateGain(progress.pointsAwarded[st.level] ? 0 : LEVEL_POINTS[st.level]);
+    }
     setSt((s) => {
       if (s.tallied) return s;
       const ids = (s.scope === "section" ? sectionsOf(s)[s.sec].qs : sectionsOf(s).flatMap((sec) => sec.qs)).map((q) => q.id);
@@ -347,7 +360,10 @@ export function Exam() {
         }}
         onStartClassic={() => setSt(startExam(st.practice, "classic", 1, "full"))}
         onReplay={(lv) => {
-          if (progress.levels[lv].bouquet) setCelebrate(lv);
+          if (progress.levels[lv].bouquet) {
+            setCelebrateGain(0);
+            setCelebrate(lv);
+          }
         }}
         onResume={() => setSt((s) => resumeExam(s))}
         onReset={() => {
@@ -642,7 +658,14 @@ export function Exam() {
           ) : null}
           <div className="actions">
             {st.track === "level" && st.scope === "full" && progress.levels[st.level].bouquet ? (
-              <button type="button" className="btn primary" onClick={() => setCelebrate(st.level)}>
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => {
+                  setCelebrateGain(0);
+                  setCelebrate(st.level);
+                }}
+              >
                 Replay bouquet
               </button>
             ) : null}
@@ -766,7 +789,13 @@ export function Exam() {
         </div>
       ) : null}
       {celebrate ? (
-        <Celebrate level={celebrate} points={progress.points} replay={st.phase !== "results"} onClose={() => setCelebrate(null)} />
+        <Celebrate
+          level={celebrate}
+          points={progress.points}
+          pointsEarned={celebrateGain}
+          replay={st.phase !== "results"}
+          onClose={() => setCelebrate(null)}
+        />
       ) : null}
       {confirmExit ? (
         <div className="sheet-scrim" role="presentation" onClick={() => setConfirmExit(false)}>

@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Bouquet } from "./Bouquet";
+import { TrailScene } from "./TrailScene";
 import { VoucherShop } from "./VoucherShop";
 import { CELEBRATIONS } from "../exam/celebrate";
 import { LEVELS, type LevelId } from "../exam/levels";
@@ -93,6 +94,7 @@ export function Home({
         setRewardsOpen(false);
         setShopOpen(false);
         setPicked(null);
+        setResetOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -155,6 +157,7 @@ export function Home({
 
   return (
     <div className="start-shell" data-testid="start-screen">
+      <TrailScene />
       <header className="start-top">
         <div className="start-brand">
           <h1>ATI TEAS 7</h1>

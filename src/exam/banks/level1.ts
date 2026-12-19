@@ -51,7 +51,7 @@ export const L1: RawQ[][] = [
   [
     M("AP", "Which organ pumps blood through the body?", ["Heart", "Lung", "Liver", "Kidney"], "The heart is a muscular pump that moves blood through the circulatory system."),
     M("AP", "Which organs remove carbon dioxide from the blood and take in oxygen?", ["Lungs", "Kidneys", "Stomach", "Spleen"], "Gas exchange happens in the lungs, mainly in the alveoli."),
-    M("AP", "Which side of the heart receives blood returning from the body?", ["Right atrium", "Left ventricle", "Aorta", "Pulmonary vein"], "The right atrium receives venous blood from the venae cavae."),
+    M("AP", "Which chamber of the heart receives blood returning from the body?", ["Right atrium", "Left ventricle", "Aorta", "Pulmonary vein"], "The right atrium receives venous blood from the venae cavae."),
     M("AP", "Where does most absorption of digested food occur?", ["Small intestine", "Stomach", "Esophagus", "Mouth"], "The small intestine has villi that absorb most nutrients."),
     M("AP", "Which organ stores bile until it is needed for digestion?", ["Gallbladder", "Liver", "Spleen", "Kidney"], "The gallbladder stores bile that the liver has produced."),
     M("AP", "Which type of blood cell helps fight infection?", ["White blood cell", "Red blood cell", "Platelet", "Plasma protein"], "White blood cells (leukocytes) defend the body against pathogens."),
