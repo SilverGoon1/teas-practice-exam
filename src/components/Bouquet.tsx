@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { LevelId } from "../exam/levels";
 
 function Petal({ x, y, rx, ry, rot, fill, stroke }: { x: number; y: number; rx: number; ry: number; rot: number; fill: string; stroke?: string }) {
@@ -256,6 +257,7 @@ function Butterfly({ x, y, fill }: { x: number; y: number; fill: string }) {
 }
 
 export function Bouquet({ level, locked = false, size = 220 }: { level: LevelId; locked?: boolean; size?: number }) {
+  const glowId = "glow-" + useId().replace(/:/g, "");
   return (
     <svg
       className={"bouquet bouquet-" + level + (locked ? " locked" : "")}
@@ -267,12 +269,12 @@ export function Bouquet({ level, locked = false, size = 220 }: { level: LevelId;
       data-testid={"bouquet-" + level}
     >
       <defs>
-        <radialGradient id={"glow" + level} cx="50%" cy="40%" r="50%">
+        <radialGradient id={glowId} cx="50%" cy="40%" r="50%">
           <stop offset="0%" stopColor="#fff6d8" stopOpacity={level >= 4 ? 0.95 : 0.4} />
           <stop offset="100%" stopColor="#fff6d8" stopOpacity="0" />
         </radialGradient>
       </defs>
-      {level >= 3 ? <circle cx="100" cy="96" r="84" fill={`url(#glow${level})`} /> : null}
+      {level >= 3 ? <circle cx="100" cy="96" r="84" fill={`url(#${glowId})`} /> : null}
       {level === 1 ? (
         <g>
           <Stems n={7} />

@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-const KEYS = ["C", "±", "√", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "0", ".", "%", "="];
+const KEYS = ["C", "⌫", "±", "√", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "0", ".", "%", "="];
 
 export function Calculator() {
   const [d, setD] = useState("0");
@@ -28,18 +28,27 @@ export function Calculator() {
       setNw(true);
       return;
     }
+    if (k === "⌫") {
+      if (nw || d === "Error") return;
+      const next = d.length <= 1 || (d.length === 2 && d.startsWith("-")) ? "0" : d.slice(0, -1);
+      setD(next);
+      if (next === "0") setNw(true);
+      return;
+    }
     if (k === "±") {
+      if (d === "Error") return;
       setD(fmt(-v));
+      setNw(false);
       return;
     }
     if (k === "√") {
       setD(v < 0 ? "Error" : fmt(Math.sqrt(v)));
-      setNw(true);
+      setNw(false);
       return;
     }
     if (k === "%") {
       setD(fmt(v / 100));
-      setNw(true);
+      setNw(false);
       return;
     }
     if (k === "=") {
@@ -59,9 +68,31 @@ export function Calculator() {
     setNw(true);
   };
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const map: Record<string, string> = {
+        Enter: "=",
+        Escape: "C",
+        Backspace: "⌫",
+        "/": "÷",
+        "*": "×",
+        "-": "−",
+        "+": "+",
+        "%": "%",
+      };
+      const k = map[e.key] ?? e.key;
+      if (KEYS.includes(k) || k === "=") {
+        e.preventDefault();
+        press(k);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [d, acc, op, nw]);
+
   return (
     <div className="calc" data-testid="calculator">
-      <div className="calc-d" data-testid="calc-display">
+      <div className="calc-d" data-testid="calc-display" aria-live="polite">
         {d}
       </div>
       <div className="calc-keys">

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SECS } from "./content";
 import { DISP, LEVELS, P } from "./levels";
 import { keyText } from "./logic";
 
@@ -44,5 +45,15 @@ describe("difficulty levels", () => {
   it("does not reuse the same stems across levels", () => {
     const stems = LEVELS.flatMap((lv) => lv.secs.flatMap((s) => s.qs.map((q) => q.q)));
     expect(new Set(stems).size).toBe(stems.length);
+  });
+
+  it("keeps level banks original relative to the classic 170-question exam", () => {
+    const classic = new Set(SECS.flatMap((s) => s.qs.map((q) => q.q)));
+    for (const lv of LEVELS) {
+      for (const s of lv.secs) {
+        for (const q of s.qs) expect(classic.has(q.q)).toBe(false);
+      }
+    }
+    expect(LEVELS[1].secs.reduce((n, s) => n + s.qs.length, 0)).toBe(48);
   });
 });
