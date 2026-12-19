@@ -231,6 +231,7 @@ describe("localStorage", () => {
       chk: { "1-3": true },
       deadline: 12345,
       used: [10, 0, 0, 0],
+      paused: false,
     };
     installStorage({ [KEY]: JSON.stringify(saved) });
     expect(load()).toEqual(saved);

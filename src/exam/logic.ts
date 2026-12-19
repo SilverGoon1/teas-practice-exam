@@ -21,6 +21,7 @@ export type St = {
   tallied: boolean;
   deadline: number;
   used: number[];
+  paused: boolean;
 };
 
 export const KEY = "teas7-practice-exam-v2";
@@ -51,6 +52,7 @@ export const freshSt = (practice: boolean): St => ({
   tallied: false,
   deadline: 0,
   used: [0, 0, 0, 0],
+  paused: false,
 });
 
 export function startExam(practice: boolean, track: Track, level: LevelId, scope: Scope, sec = 0): St {
@@ -94,6 +96,7 @@ export function load(): St {
       tallied: !!v.tallied,
       deadline: typeof v.deadline === "number" ? v.deadline : 0,
       used: [0, 1, 2, 3].map((i) => (typeof v.used?.[i] === "number" ? v.used[i] : 0)),
+      paused: !!v.paused,
     };
   } catch {
     return freshSt(false);

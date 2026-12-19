@@ -147,3 +147,25 @@ export function completeLevel(p: Progress, level: LevelId, pct: number, fullExam
 export function starText(n: number): string {
   return "★★★".slice(0, n) + "☆☆☆".slice(0, 3 - n);
 }
+
+const LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5];
+
+export function completedCount(p: Progress): number {
+  return LEVEL_IDS.filter((id) => p.levels[id].completed).length;
+}
+
+export function isLevelUnlocked(p: Progress, id: LevelId): boolean {
+  if (id === 1 || p.levels[id].completed) return true;
+  return p.levels[(id - 1) as LevelId].completed;
+}
+
+export function currentLevelId(p: Progress): LevelId {
+  for (const id of LEVEL_IDS) {
+    if (isLevelUnlocked(p, id) && !p.levels[id].completed) return id;
+  }
+  return 5;
+}
+
+export function unlockedRewardIds(p: Progress): LevelId[] {
+  return LEVEL_IDS.filter((id) => p.levels[id].bouquet);
+}

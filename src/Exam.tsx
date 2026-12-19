@@ -25,7 +25,7 @@ import {
   type Ans,
   type St,
 } from "./exam/logic";
-import { applyAnswer, completeLevel, loadProgress, rankFor, saveProgress, type Progress } from "./exam/progress";
+import { applyAnswer, completeLevel, isLevelUnlocked, loadProgress, rankFor, saveProgress, type Progress } from "./exam/progress";
 
 const HINT: Record<Kind, string> = {
   mc: "Select one answer.",
@@ -122,7 +122,7 @@ export function Exam() {
 
   useEffect(() => {
     setSt((s) => {
-      if (s.practice) return s;
+      if (s.practice || s.paused) return s;
       if ((s.phase === "q" || s.phase === "review") && s.deadline > 0 && now >= s.deadline) return submitSection(s, now);
       if (s.phase === "break" && s.deadline > 0 && now >= s.deadline) return endBreak(s);
       return s;
@@ -313,17 +313,28 @@ export function Exam() {
     );
   };
 
+  const onHome = st.phase === "start" || st.paused;
   let body: ReactNode = null;
-  if (st.phase === "start") {
+  if (onHome) {
     body = (
       <Home
         progress={progress}
         practice={st.practice}
+        resume={st.paused ? { track: st.track, level: st.level } : null}
         onPractice={(v) => setSt((s) => ({ ...s, practice: v }))}
-        onStartLevel={(lv) => setSt(startExam(st.practice, "level", lv, "full"))}
-        onStartSection={(lv, section) => setSt(startExam(st.practice, "level", lv, "section", section))}
+        onStartLevel={(lv) => {
+          if (!isLevelUnlocked(progress, lv)) return;
+          setSt(startExam(st.practice, "level", lv, "full"));
+        }}
+        onStartSection={(lv, section) => {
+          if (!isLevelUnlocked(progress, lv)) return;
+          setSt(startExam(st.practice, "level", lv, "section", section));
+        }}
         onStartClassic={() => setSt(startExam(st.practice, "classic", 1, "full"))}
-        onReplay={(lv) => setCelebrate(lv)}
+        onReplay={(lv) => {
+          if (progress.levels[lv].bouquet) setCelebrate(lv);
+        }}
+        onResume={() => setSt((s) => ({ ...s, paused: false }))}
       />
     );
   } else if (st.phase === "intro") {
@@ -349,7 +360,7 @@ export function Exam() {
           <button type="button" className="btn primary" onClick={startSection}>
             Start section
           </button>
-          <button type="button" className="btn" onClick={() => setSt((s) => freshSt(s.practice))}>
+          <button type="button" className="btn" onClick={() => setSt((s) => ({ ...s, paused: true }))}>
             Back to levels
           </button>
         </div>
@@ -695,7 +706,7 @@ export function Exam() {
   const q = st.phase === "q" ? sec.qs[st.idx] : null;
   return (
     <>
-      <main id="content" className={q ? "wrap page has-dock" : "wrap page"}>
+      <main id="content" className={onHome ? "start-main" : q ? "wrap page has-dock" : "wrap page"}>
         {body}
       </main>
       {q ? (

@@ -3,11 +3,15 @@ import {
   PROGRESS_KEY,
   applyAnswer,
   completeLevel,
+  completedCount,
+  currentLevelId,
   freshProgress,
+  isLevelUnlocked,
   loadProgress,
   rankFor,
   saveProgress,
   starsFor,
+  unlockedRewardIds,
   xpForAnswer,
 } from "./progress";
 
@@ -75,5 +79,25 @@ describe("xp, streaks, and persistence", () => {
     expect(loadProgress()).toEqual(saved);
     installStorage({ [PROGRESS_KEY]: "{" });
     expect(loadProgress().xp).toBe(0);
+  });
+
+  it("unlocks levels in order and hides rewards until a full exam is finished", () => {
+    const fresh = freshProgress();
+    expect(isLevelUnlocked(fresh, 1)).toBe(true);
+    expect(isLevelUnlocked(fresh, 2)).toBe(false);
+    expect(currentLevelId(fresh)).toBe(1);
+    expect(completedCount(fresh)).toBe(0);
+    expect(unlockedRewardIds(fresh)).toEqual([]);
+
+    const afterOne = completeLevel(fresh, 1, 80, true);
+    expect(isLevelUnlocked(afterOne, 2)).toBe(true);
+    expect(isLevelUnlocked(afterOne, 3)).toBe(false);
+    expect(currentLevelId(afterOne)).toBe(2);
+    expect(unlockedRewardIds(afterOne)).toEqual([1]);
+
+    const afterTwo = completeLevel(afterOne, 2, 76, true);
+    expect(currentLevelId(afterTwo)).toBe(3);
+    expect(isLevelUnlocked(afterTwo, 4)).toBe(false);
+    expect(unlockedRewardIds(afterTwo)).toEqual([1, 2]);
   });
 });

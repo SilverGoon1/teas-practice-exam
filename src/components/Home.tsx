@@ -1,181 +1,366 @@
+import { useEffect, useId, useRef, useState } from "react";
 import { Bouquet } from "./Bouquet";
-import { DataTable } from "./Bits";
+import { CELEBRATIONS } from "../exam/celebrate";
 import { LEVELS, type LevelId } from "../exam/levels";
-import { rankFor, starText, type Progress } from "../exam/progress";
+import {
+  completedCount,
+  currentLevelId,
+  isLevelUnlocked,
+  starText,
+  unlockedRewardIds,
+  type Progress,
+} from "../exam/progress";
 import { THEMES, useTheme } from "../theme";
+
+type NodeState = "completed" | "current" | "locked";
+
+export type ResumeInfo = { track: "classic" | "level"; level: LevelId } | null;
+
+function nodeState(progress: Progress, id: LevelId, current: LevelId): NodeState {
+  if (progress.levels[id].completed) return "completed";
+  if (id === current && isLevelUnlocked(progress, id)) return "current";
+  return "locked";
+}
+
+function LockIcon() {
+  return (
+    <svg className="lock-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" strokeWidth="2" />
+    </svg>
+  );
+}
 
 export function Home({
   progress,
   practice,
+  resume,
   onPractice,
   onStartLevel,
   onStartSection,
   onStartClassic,
   onReplay,
+  onResume,
 }: {
   progress: Progress;
   practice: boolean;
+  resume: ResumeInfo;
   onPractice: (v: boolean) => void;
   onStartLevel: (level: LevelId) => void;
   onStartSection: (level: LevelId, sec: number) => void;
   onStartClassic: () => void;
   onReplay: (level: LevelId) => void;
+  onResume: () => void;
 }) {
   const { theme, setTheme } = useTheme();
-  const rank = rankFor(progress.xp);
-  const next = rank.next;
-  const span = next ? next - rank.min : 1;
-  const into = next ? Math.min(100, Math.round((100 * (progress.xp - rank.min)) / span)) : 100;
+  const current = currentLevelId(progress);
+  const done = completedCount(progress);
+  const rewards = unlockedRewardIds(progress);
+  const currentDef = LEVELS[current - 1];
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [rewardsOpen, setRewardsOpen] = useState(false);
+  const [picked, setPicked] = useState<LevelId | null>(null);
+  const settingsId = useId();
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSettingsOpen(false);
+        setRewardsOpen(false);
+        setPicked(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const onDoc = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setSettingsOpen(false);
+    };
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, [settingsOpen]);
+
+  const ctaLabel = resume
+    ? resume.track === "classic"
+      ? "Resume classic exam"
+      : "Resume Level " + resume.level
+    : done === 5
+      ? "Replay Level 5"
+      : "Start Level " + current;
+
+  const startCurrent = () => {
+    if (resume) onResume();
+    else onStartLevel(current);
+  };
+
+  const onNode = (id: LevelId) => {
+    const state = nodeState(progress, id, current);
+    if (state === "locked") return;
+    if (state === "current") {
+      if (resume && resume.track === "level" && resume.level === id) onResume();
+      else onStartLevel(id);
+      return;
+    }
+    setPicked(id);
+  };
 
   return (
-    <div data-testid="start-screen">
-      <section className="card hud-card" data-testid="progress-hud">
-        <div className="hud-top">
-          <div>
-            <p className="kicker">Garden rank</p>
-            <h2>{rank.name}</h2>
-            <p className="muted">
-              {progress.xp} XP · best streak {progress.bestStreak} · {progress.correct} correct of {progress.answered} checked
-            </p>
-          </div>
-          <div className="streak-pill" data-testid="home-streak">
+    <div className="start-shell" data-testid="start-screen">
+      <header className="start-top">
+        <div className="start-brand">
+          <h1>ATI TEAS 7</h1>
+          <p className="start-progress-label" data-testid="level-progress">
+            Level {done === 5 ? 5 : current} of 5
+          </p>
+        </div>
+        <div className="stat-pills" data-testid="progress-hud">
+          <span className="stat-pill" data-testid="home-xp">
+            {progress.xp} XP
+          </span>
+          <span className="stat-pill streak-pill" data-testid="home-streak">
             Streak {progress.streak}
-          </div>
-        </div>
-        <div className="track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={into} aria-label="Progress to next rank">
-          <span style={{ width: into + "%" }} />
-        </div>
-        <p className="muted">{next ? `${next - progress.xp} XP to ${rankFor(next).name}` : "Highest rank reached."}</p>
-      </section>
-
-      <section className="block">
-        <h2>Choose a level</h2>
-        <p className="muted">Any level is open. Jump to a harder garden if the original exam felt easy. Full-exam mode covers all four TEAS domains; section practice lets you drill one area.</p>
-        <div className="level-grid" data-testid="level-selector">
-          {LEVELS.map((lv) => {
-            const rec = progress.levels[lv.id];
-            return (
-              <article key={lv.id} className={"level-card lv" + lv.id} data-testid={"level-card-" + lv.id}>
-                <div className="level-head">
-                  <span className="level-num">Level {lv.id}</span>
-                  <span className="diff-badge">{lv.badge}</span>
+          </span>
+          {rewards.length > 0 ? (
+            <button type="button" className="stat-pill rewards-pill" data-testid="rewards-btn" onClick={() => setRewardsOpen(true)}>
+              Rewards ({rewards.length})
+            </button>
+          ) : null}
+          <div className="settings-wrap" ref={menuRef}>
+            <button
+              type="button"
+              className="icon-btn"
+              data-testid="settings-btn"
+              aria-expanded={settingsOpen}
+              aria-controls={settingsId}
+              aria-label="Settings"
+              onClick={() => setSettingsOpen((v) => !v)}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" fill="currentColor" />
+                <path
+                  d="M12 3.5v2.2M12 18.3v2.2M4.9 6.5l1.6 1.6M17.5 15.9l1.6 1.6M3.5 12h2.2M18.3 12h2.2M4.9 17.5l1.6-1.6M17.5 8.1l1.6-1.6"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+            {settingsOpen ? (
+              <div className="settings-pop" id={settingsId} role="dialog" aria-label="Settings" data-testid="settings-menu">
+                <p className="settings-kicker">Look</p>
+                <div className="theme-row" role="radiogroup" aria-label="Appearance">
+                  {THEMES.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={theme === t.id}
+                      className="theme-chip"
+                      onClick={() => setTheme(t.id)}
+                    >
+                      {t.name}
+                    </button>
+                  ))}
                 </div>
-                <h3>{lv.name}</h3>
-                <p className="muted">{lv.blurb}</p>
-                <div className="level-meta">
-                  <span>{rec.completed ? "Completed" : "Not yet completed"}</span>
-                  <span>{rec.bestPct ? rec.bestPct.toFixed(1) + "% best" : "No score yet"}</span>
-                  <span aria-label={rec.stars + " stars"}>{starText(rec.stars)}</span>
-                </div>
-                <div className="level-bouquet">
-                  <Bouquet level={lv.id} locked={!rec.bouquet} size={92} />
-                </div>
-                <div className="actions">
-                  <button type="button" className="btn primary" onClick={() => onStartLevel(lv.id)}>
-                    Full exam
-                  </button>
-                </div>
+                <label className="toggle compact-toggle">
+                  <input type="checkbox" checked={practice} onChange={(e) => onPractice(e.target.checked)} />
+                  <span className="switch" aria-hidden="true" />
+                  <span>{practice ? "Practice mode" : "Timed exam mode"}</span>
+                </label>
+                <p className="settings-kicker">Section practice · Level {current}</p>
                 <div className="section-picks">
-                  {lv.secs.map((s, i) => (
-                    <button key={s.name} type="button" className="btn tiny" onClick={() => onStartSection(lv.id, i)}>
+                  {currentDef.secs.map((s, i) => (
+                    <button
+                      key={s.name}
+                      type="button"
+                      className="btn tiny"
+                      onClick={() => {
+                        setSettingsOpen(false);
+                        onStartSection(current, i);
+                      }}
+                    >
                       {s.name.split(" ")[0]}
                     </button>
                   ))}
                 </div>
-              </article>
-            );
-          })}
+                <button
+                  type="button"
+                  className="btn"
+                  data-testid="classic-exam-btn"
+                  onClick={() => {
+                    setSettingsOpen(false);
+                    onStartClassic();
+                  }}
+                >
+                  Classic 170-question exam
+                </button>
+                <p className="settings-note">Unofficial practice. Not affiliated with ATI.</p>
+              </div>
+            ) : null}
+          </div>
         </div>
-      </section>
+      </header>
 
-      <section className="card" data-testid="trophy-case">
-        <h2>Bouquet trophy case</h2>
-        <p className="muted">Finish a level's full exam to unlock its bouquet. Tap an unlocked bouquet to replay the celebration.</p>
-        <div className="trophy-grid">
-          {LEVELS.map((lv) => {
-            const open = progress.levels[lv.id].bouquet;
+      <div className="path-meter" role="progressbar" aria-valuemin={0} aria-valuemax={5} aria-valuenow={done} aria-label="Levels completed">
+        <span style={{ width: (done / 5) * 100 + "%" }} />
+      </div>
+
+      <div className="path-stage" data-testid="level-selector">
+        <svg className="path-curve" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M32 10 C 32 18, 68 18, 68 30 C 68 42, 34 42, 34 50 C 34 58, 70 58, 70 70 C 70 82, 38 82, 38 90" />
+        </svg>
+        <ol className="path-list">
+          {LEVELS.map((lv, i) => {
+            const state = nodeState(progress, lv.id, current);
+            const rec = progress.levels[lv.id];
+            const unlocked = isLevelUnlocked(progress, lv.id);
+            const showResume = !!resume && resume.track === "level" && resume.level === lv.id;
             return (
-              <button
-                key={lv.id}
-                type="button"
-                className={"trophy" + (open ? " open" : "")}
-                data-testid={"trophy-" + lv.id}
-                disabled={!open}
-                onClick={() => onReplay(lv.id)}
-              >
-                <Bouquet level={lv.id} locked={!open} size={110} />
-                <span>{open ? lv.name : "Locked"}</span>
-              </button>
+              <li key={lv.id} className={"path-step slot-" + i}>
+                {state === "current" || showResume ? (
+                  <span className="start-callout" data-testid="start-callout">
+                    {showResume ? "RESUME" : "START"}
+                  </span>
+                ) : null}
+                <button
+                  type="button"
+                  className={"path-node " + state}
+                  data-testid={"level-card-" + lv.id}
+                  data-state={state}
+                  disabled={!unlocked}
+                  aria-label={
+                    state === "locked"
+                      ? "Level " + lv.id + " locked"
+                      : state === "completed"
+                        ? "Level " + lv.id + " completed, " + rec.bestPct.toFixed(0) + " percent best"
+                        : "Level " + lv.id + " " + lv.name + ", current"
+                  }
+                  onClick={() => onNode(lv.id)}
+                >
+                  {state === "locked" ? <LockIcon /> : null}
+                  {state === "completed" ? <span className="node-check">✓</span> : null}
+                  {state === "current" ? <span className="node-num">{lv.id}</span> : null}
+                  {state === "locked" ? <span className="node-lv">Lv {lv.id}</span> : null}
+                </button>
+                {state === "completed" ? (
+                  <div className="node-meta">
+                    <span>Lv {lv.id}</span>
+                    <span aria-label={rec.stars + " stars"}>{starText(rec.stars)}</span>
+                    <span>{rec.bestPct.toFixed(0)}%</span>
+                    {rec.bouquet ? (
+                      <button type="button" className="reward-chip" data-testid={"reward-node-" + lv.id} onClick={() => onReplay(lv.id)}>
+                        Reward
+                      </button>
+                    ) : null}
+                  </div>
+                ) : state === "current" ? (
+                  <div className="node-meta current-meta">
+                    <strong>{lv.name}</strong>
+                    <span>{lv.badge}</span>
+                  </div>
+                ) : (
+                  <div className="node-meta locked-meta">Locked</div>
+                )}
+              </li>
             );
           })}
-        </div>
-      </section>
+        </ol>
+      </div>
 
-      <section className="block">
-        <h2>Choose a look</h2>
-        <p className="muted">Four ways to read the same exam. Pick whichever stays comfortable for a few hours. Your choice is saved on this device.</p>
-        <div className="models" role="radiogroup" aria-label="Appearance">
-          {THEMES.map((t) => (
-            <button key={t.id} type="button" role="radio" aria-checked={theme === t.id} className="model" onClick={() => setTheme(t.id)}>
-              <span className="model-preview" style={{ background: t.paper, color: t.ink }}>
-                <span className="model-kicker" style={{ color: t.accent }}>
-                  {t.name}
-                  {theme === t.id ? " · in use" : ""}
-                </span>
-                <span className="model-sample" style={{ fontFamily: t.id === "library" ? "Georgia, Palatino, serif" : "inherit" }}>
-                  Which statement is the main idea?
-                </span>
-                <span className="model-choice">
-                  <span className="model-letter" style={{ background: t.accent, color: t.onAccent }}>
-                    A
-                  </span>
-                  <span>A short answer choice, the way it will look.</span>
-                </span>
-              </span>
-              <span className="model-note">{t.bestFor}</span>
+      <footer className="start-dock">
+        <p className="start-hint">
+          {resume
+            ? "Your last attempt is saved. Jump back in."
+            : done === 5
+              ? "All five levels complete. Replay any finished node."
+              : "Finish Level " + current + " to unlock the next step."}
+        </p>
+        <button type="button" className="btn primary start-cta" data-testid="start-cta" onClick={startCurrent}>
+          {ctaLabel}
+        </button>
+      </footer>
+
+      {picked ? (
+        <div className="sheet-scrim" role="presentation" onClick={() => setPicked(null)}>
+          <div className="node-sheet" role="dialog" aria-label={"Level " + picked} data-testid="completed-sheet" onClick={(e) => e.stopPropagation()}>
+            <h2>
+              Level {picked} · {LEVELS[picked - 1].name}
+            </h2>
+            <p className="muted">
+              Best {progress.levels[picked].bestPct.toFixed(1)}% · {starText(progress.levels[picked].stars)}
+            </p>
+            <div className="actions">
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => {
+                  const id = picked;
+                  setPicked(null);
+                  onStartLevel(id);
+                }}
+              >
+                Replay level
+              </button>
+              {progress.levels[picked].bouquet ? (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    const id = picked;
+                    setPicked(null);
+                    onReplay(id);
+                  }}
+                >
+                  Open reward
+                </button>
+              ) : null}
+              <button type="button" className="btn" onClick={() => setPicked(null)}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {rewardsOpen ? (
+        <div className="sheet-scrim" role="presentation" onClick={() => setRewardsOpen(false)}>
+          <div
+            className="rewards-sheet"
+            role="dialog"
+            aria-label="Unlocked rewards"
+            data-testid="rewards-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2>Unlocked rewards</h2>
+            <p className="muted">Only bouquets you have already earned are shown.</p>
+            <div className="rewards-grid">
+              {rewards.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="reward-card"
+                  data-testid={"reward-card-" + id}
+                  onClick={() => {
+                    setRewardsOpen(false);
+                    onReplay(id);
+                  }}
+                >
+                  <Bouquet level={id} size={88} />
+                  <span>{CELEBRATIONS[id].bouquetName}</span>
+                </button>
+              ))}
+            </div>
+            <button type="button" className="btn" onClick={() => setRewardsOpen(false)}>
+              Close
             </button>
-          ))}
+          </div>
         </div>
-      </section>
-
-      <section className="card">
-        <h2>Before you begin</h2>
-        <p>
-          Each level is a four-section rehearsal in TEAS 7 order: Reading, Mathematics, Science, then English and Language Usage. A short optional break still comes after Math. The classic 170-question exam remains available below.
-        </p>
-        <label className="toggle">
-          <input type="checkbox" checked={practice} onChange={(e) => onPractice(e.target.checked)} />
-          <span className="switch" aria-hidden="true" />
-          <span>Practice / gamified mode: no timers, explanations after each question, live streak and XP</span>
-        </label>
-        <DataTable
-          columns={["Level exam", "Questions", "Time"]}
-          rows={LEVELS.map((lv) => ["Level " + lv.id + " · " + lv.name, String(lv.total), lv.secs.reduce((n, s) => n + s.min, 0) + " min"])}
-        />
-        <div className="coach">
-          <p className="coach-title">Three habits that protect a score</p>
-          <ul className="tips">
-            <li>Put an answer on every item. A blank and a wrong answer both earn zero, so a best guess still helps.</li>
-            <li>Flag anything that stalls you and keep moving. You can go back while that section is still open.</li>
-            <li>Use practice mode when you want the explanation immediately. Use the timed exam when you want the real clocks.</li>
-          </ul>
-        </div>
-        <aside className="callout">
-          <strong>Unofficial practice test.</strong> All questions are original and are not ATI material. Scores and the preparedness level are estimates for study purposes only.
-        </aside>
-      </section>
-
-      <section className="card">
-        <h2>Classic full exam</h2>
-        <p>
-          The original 170-question rehearsal is still here: Reading 45 / 55 min, Mathematics 38 / 57, Science 50 / 60, English 37 / 37, plus a 10-minute break after Math.
-        </p>
-        <div className="actions">
-          <button type="button" className="btn" onClick={onStartClassic}>
-            {practice ? "Begin classic practice" : "Begin classic timed exam"}
-          </button>
-        </div>
-      </section>
+      ) : null}
     </div>
   );
 }
