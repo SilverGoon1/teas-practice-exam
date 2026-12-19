@@ -136,6 +136,8 @@ export function Home({
               Rewards ({rewards.length})
             </button>
           ) : null}
+        </div>
+        <div className="top-actions">
           <button
             type="button"
             className="points-badge"

@@ -932,9 +932,18 @@ body:has(.start-shell) {
 .start-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 8px;
   min-height: 44px;
+}
+
+.stat-pills { margin-left: auto; }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .start-brand { min-width: 0; }
@@ -942,6 +951,7 @@ body:has(.start-shell) {
 .start-brand h1 {
   font-size: 1.05rem;
   letter-spacing: 0.01em;
+  white-space: nowrap;
 }
 
 .start-progress-label {
@@ -949,6 +959,7 @@ body:has(.start-shell) {
   color: var(--muted);
   font-size: 0.75rem;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .stat-pills {
@@ -1397,6 +1408,25 @@ body:has(.start-shell) {
   .path-step.slot-1, .path-step.slot-3 { padding-right: 28%; }
   .start-cta { width: min(420px, 100%); justify-self: center; }
   .sheet-scrim { align-items: center; }
+}
+
+@media (max-width: 560px) {
+  .start-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "brand actions"
+      "pills pills";
+    gap: 6px;
+  }
+  .start-brand { grid-area: brand; }
+  .top-actions { grid-area: actions; }
+  .stat-pills {
+    grid-area: pills;
+    margin-left: 0;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
 }
 
 @media (max-width: 420px) {
